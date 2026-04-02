@@ -1,0 +1,85 @@
+{% extends "layouts/base.html" %}
+{% load static get_attribute %}
+{% load lookup_tags user_tags detail_tags %}
+
+{% block title %} {% if page_title %} {{page_title}} {% else %} Detail {% endif %} {% endblock title %}
+
+{% block extrastyle %}
+
+{% endblock extrastyle %}
+
+{% block content %}
+<div class="content-wrapper">
+    <!-- Content Header (Page header) -->
+    <section class="content-header">
+        <div class="container-fluid">
+            <div class="row mb-2">
+                <div class="col-sm-6">
+                    <h1>Detail {{ name }}</h1>
+                </div>
+                <div class="col-sm-6">
+                    <ol class="breadcrumb float-sm-right">
+                        <li class="breadcrumb-item"><a href="/">Home</a></li>
+                        <li class="breadcrumb-item active">
+                            <a href="{% url list_url %}">{{ name }}</a>
+                        </li>
+                        <li class="breadcrumb-item active">
+                            <a href="{% url create_url %}">Detail</a>
+                        </li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </section>
+    <section class="content">
+        <div class="container-fluid">
+            <div class="row">
+                <!-- [ Typography ] start -->
+                <div class="col-sm-12">
+                    <div class="card">
+                        <div class="card-header">
+                            <a href="{% url list_url %}" class="btn btn-secondary">
+                                ← Kembali
+                            </a>
+                        </div>
+                        <div class="card-body">
+                            <!-- Content Starts Here -->
+                            <h2>Detail Pemberitahuan</h2>
+                            {% detail "Judul" obj.title %}
+                            {% detail "Deskripsi" obj.description %}
+                            {% detail "Durasi (Hari)" obj.day_active %}
+                            {% detail "Status" obj.get_status_display %}
+                            {% detail "Dibuat" obj.created_at|date:"d M Y H:i" %}
+
+                            {% if obj.attachment %}
+                            {% detail "Lampiran" href=obj.attachment.url href_text="Lihat Lampiran" btn_class="btn btn-sm btn-outline-info" target="_blank" %}
+                            {% else %}
+                            {% detail "Lampiran" "Pemberitahuan ini tidak memiliki lampiran file." %}
+                            {% endif %}
+
+                            <hr>
+                            <!-- {# HANYA TAMPILKAN BUTTON EDIT/DELETE JIKA:  
+                                1. USER saat ini adalah admin  
+                            #} -->
+                            {% if request.user|has_group:"Admin Role" %}
+                            <form action="{% url remove_url obj.id %}" method="post">
+                                {% csrf_token %}
+                                <a href="{% url update_url obj.id %}" class="btn btn-warning">Edit</a>
+                                <button type="button" class="btn btn-danger d-inline-block btn-confirm-delete">Hapus</button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<!-- Manual Defined -->
+<script>
+    confirmDelete(".btn-confirm-delete");
+</script>
+{% endblock %}

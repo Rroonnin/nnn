@@ -1,0 +1,146 @@
+{% extends "layouts/base.html" %}
+
+{% block title %}Detail Artikel FAQ{% endblock title %}
+
+{% block extrastyle %}
+<style>
+  .kb-tag-list .badge {
+    margin-right: 4px;
+    margin-bottom: 4px;
+  }
+  .kb-content {
+    white-space: pre-line;
+    line-height: 1.6;
+  }
+  .kb-related-item {
+    border: 1px solid #edf0f2;
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+</style>
+{% endblock extrastyle %}
+
+{% block content %}
+<div class="content-wrapper">
+  <section class="content-header">
+    <div class="container-fluid">
+      <div class="row mb-2">
+        <div class="col-sm-8">
+          <h1>{{ obj.title }}</h1>
+          <div class="mt-2">
+            {% if obj.category %}
+            <span class="badge badge-info">{{ obj.category.name }}</span>
+            {% else %}
+            <span class="badge badge-secondary">Tanpa Kategori</span>
+            {% endif %}
+          </div>
+        </div>
+        <div class="col-sm-4 text-sm-right mt-2 mt-sm-0">
+          {% if from_landing and not user.is_authenticated %}
+            <a href="/" class="btn btn-secondary"><- Kembali ke Menu</a>
+          {% else %}
+            <a href="{% url 'knowledge_list' %}" class="btn btn-secondary"><- Kembali</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="content">
+    <div class="container-fluid">
+      <div class="row">
+        <div class="col-lg-8">
+          <div class="card">
+            <div class="card-body">
+              <div class="kb-tag-list mb-3">
+                {% for tag in obj.tags.all %}
+                <span class="badge badge-light border">#{{ tag.name }}</span>
+                {% empty %}
+                <span class="text-muted">Tanpa tag</span>
+                {% endfor %}
+              </div>
+
+              <div class="kb-content">{{ obj.content }}</div>
+
+              <hr>
+
+              <div class="d-flex flex-wrap align-items-center">
+                <strong class="mr-2">Apakah artikel ini membantu?</strong>
+                <button class="btn btn-sm btn-outline-success mr-2 mb-2 kb-feedback" data-helpful="1">Ya</button>
+                <button class="btn btn-sm btn-outline-danger mb-2 kb-feedback" data-helpful="0">Tidak</button>
+                <div class="ml-sm-3 mb-2 text-muted">
+                  <span id="helpful-count">{{ obj.helpful_count }}</span> membantu,
+                  <span id="not-helpful-count">{{ obj.not_helpful_count }}</span> tidak membantu
+                </div>
+              </div>
+
+              <small class="text-muted d-block mt-2">Dilihat {{ obj.view_count }} kali</small>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-4">
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title mb-0">Artikel Terkait</h3>
+            </div>
+            <div class="card-body">
+              {% for item in related %}
+              <div class="kb-related-item mb-2">
+                {% if from_landing and not user.is_authenticated %}
+                  <a href="{% url 'knowledge_detail' item.id %}?from=landing"><strong>{{ item.title }}</strong></a>
+                {% else %}
+                  <a href="{% url 'knowledge_detail' item.id %}"><strong>{{ item.title }}</strong></a>
+                {% endif %}
+              </div>
+              {% empty %}
+              <p class="text-muted mb-0">Belum ada artikel terkait.</p>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock content %}
+
+{% block extra_scripts %}
+<script>
+  (function () {
+    function getCookie(name) {
+      const cookieValue = document.cookie
+        .split('; ')
+        .find((row) => row.startsWith(name + '='));
+      return cookieValue ? decodeURIComponent(cookieValue.split('=')[1]) : null;
+    }
+
+    const buttons = document.querySelectorAll('.kb-feedback');
+    buttons.forEach(function (button) {
+      button.addEventListener('click', function () {
+        const data = new URLSearchParams();
+        data.append('is_helpful', this.dataset.helpful);
+
+        fetch('{% url "knowledge_feedback" obj.id %}', {
+          method: 'POST',
+          headers: {
+            'X-CSRFToken': getCookie('csrftoken'),
+            'Content-Type': 'application/x-www-form-urlencoded',
+          },
+          body: data.toString(),
+        })
+          .then((response) => response.json())
+          .then((payload) => {
+            if (payload.helpful !== undefined) {
+              document.getElementById('helpful-count').textContent = payload.helpful;
+              document.getElementById('not-helpful-count').textContent = payload.not_helpful;
+            }
+          })
+          .catch(() => {
+            alert('Gagal mengirim feedback. Coba lagi.');
+          });
+      });
+    });
+  })();
+</script>
+{% endblock extra_scripts %}

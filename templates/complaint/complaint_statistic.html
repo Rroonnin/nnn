@@ -1,0 +1,671 @@
+{% extends "layouts/base.html" %}
+{% load static get_attribute %}
+{% load lookup_tags user_tags detail_tags get_attribute %}
+
+{% block title %} {% if page_title %} {{page_title}} {% else %} Statistik Pengaduan {% endif %} {% endblock title %}
+
+{% block extrastyle %}
+<!-- Bootstrap Icons -->
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet" />
+<!-- Google Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+  rel="stylesheet" />
+
+<style>
+
+  /* ── Filter Card ── */
+  .filter-card {
+    background: #fff;
+    border: 1px solid #dee2e6;
+    border-radius: .75rem;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .06);
+    padding: 1.5rem;
+  }
+
+  .filter-card .form-label {
+    font-size: .78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: #6c757d;
+    margin-bottom: .4rem;
+  }
+
+  .filter-card .form-control,
+  .filter-card .form-select {
+    border-radius: .5rem;
+    font-size: .92rem;
+  }
+
+  /* ── Range Pills ── */
+  .range-pills .btn {
+    border-radius: 20px;
+    font-size: .82rem;
+    font-weight: 600;
+    padding: .3rem .9rem;
+    white-space: nowrap;
+  }
+
+  /* ── Summary Cards ── */
+  .stat-card {
+    background: #fff;
+    border: 1px solid #dee2e6;
+    border-radius: .75rem;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .06);
+    padding: 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    transition: box-shadow .2s, transform .2s;
+    width: 100%;
+  }
+
+  .stat-card:hover {
+    box-shadow: 0 4px 16px rgba(0, 0, 0, .10);
+    transform: translateY(-2px);
+  }
+
+  .stat-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: .6rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.3rem;
+    flex-shrink: 0;
+  }
+
+  .stat-value {
+    font-size: 1.8rem;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  .stat-label {
+    font-size: .75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: #6c757d;
+    margin-top: 2px;
+  }
+
+  .stat-sub {
+    font-size: .75rem;
+    color: #6c757d;
+    margin-top: 3px;
+  }
+
+  /* ── Chart Card ── */
+  .chart-card {
+    background: #fff;
+    border: 1px solid #dee2e6;
+    border-radius: .75rem;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .06);
+    padding: 1.5rem;
+  }
+
+  .chart-card .card-title {
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 0;
+  }
+
+  .chart-card .card-subtitle {
+    font-size: .8rem;
+    color: #6c757d;
+  }
+
+  .chart-divider {
+    border: none;
+    border-top: 1px solid #dee2e6;
+    margin: 1rem 0;
+  }
+
+  /* ── Progress ── */
+  .progress {
+    height: 6px;
+    border-radius: 99px;
+  }
+
+  /* ── Table Card ── */
+  .table-card {
+    background: #fff;
+    border: 1px solid #dee2e6;
+    border-radius: .75rem;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .06);
+    overflow: hidden;
+  }
+
+  .table-card .tbl-header {
+    padding: 1.2rem 1.5rem;
+    border-bottom: 1px solid #dee2e6;
+  }
+
+  .table thead th {
+    background: #f8f9fa;
+    font-size: .75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: #6c757d;
+    border: none;
+    padding: .75rem 1rem;
+  }
+
+  .table tbody tr {
+    transition: background .15s;
+  }
+
+  .table tbody tr:hover {
+    background: #f8f9fa;
+  }
+
+  .table tbody td {
+    padding: .85rem 1rem;
+    font-size: .9rem;
+    border-color: #dee2e6;
+    vertical-align: middle;
+  }
+
+  .badge-status {
+    font-size: .72rem;
+    font-weight: 700;
+    padding: .3em .75em;
+    border-radius: 20px;
+  }
+
+  /* ── Custom Date ── */
+  #customRangeBox {
+    display: none;
+  }
+
+  #customRangeBox.show {
+    display: flex;
+  }
+</style>
+{% endblock extrastyle %}
+
+{% block content %}
+<div class="content-wrapper">
+  <!-- Content Header (Page header) -->
+  <!-- ═══════════════════════════════════════════════════════ PAGE HEADER -->
+  <section class="content-header">
+    <div class="container-fluid">
+      <div class="row mb-2">
+        <div class="col-sm-6">
+          <h1>Statistik Pengaduan</h1>
+        </div>
+        <div class="col-sm-6">
+          <ol class="breadcrumb float-sm-right">
+            <li class="breadcrumb-item"><a href="/">Home</a></li>
+            <li class="breadcrumb-item active">
+              <a href="{% url list_url %}">{{ name }}</a>
+            </li>
+            <li class="breadcrumb-item active">
+              <a href="{% url 'complaint_statistic' %}">Statistik</a>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════ MAIN CONTENT -->
+  <section class="content">
+    <div class="container-fluid">
+
+      <!-- FILTER CARD -->
+      <div class="filter-card">
+        <form method="GET" id="filterForm">
+          <div class="row g-3 align-items-end">
+
+            <!-- Periode Pills -->
+            <div class="col-12">
+              <label class="form-label">Periode</label>
+              <div class="range-pills d-flex flex-wrap" style="gap:8px;">
+                <button type="button"
+                  class="btn {% if range_filter == '7'    and not tgl_awal %}btn-primary{% else %}btn-outline-secondary{% endif %}"
+                  onclick="setRange('7')">7 Hari</button>
+                <button type="button"
+                  class="btn {% if range_filter == '30'   and not tgl_awal %}btn-primary{% else %}btn-outline-secondary{% endif %}"
+                  onclick="setRange('30')">30 Hari</button>
+                <button type="button"
+                  class="btn {% if range_filter == '90'   and not tgl_awal %}btn-primary{% else %}btn-outline-secondary{% endif %}"
+                  onclick="setRange('90')">3 Bulan</button>
+                <button type="button"
+                  class="btn {% if range_filter == '180'  and not tgl_awal %}btn-primary{% else %}btn-outline-secondary{% endif %}"
+                  onclick="setRange('180')">6 Bulan</button>
+                <button type="button"
+                  class="btn {% if range_filter == 'semua' and not tgl_awal %}btn-primary{% else %}btn-outline-secondary{% endif %}"
+                  onclick="setRange('semua')">Semua</button>
+                <button type="button" class="btn {% if tgl_awal %}btn-primary{% else %}btn-outline-secondary{% endif %}"
+                  onclick="toggleCustom()">
+                  <i class="bi bi-calendar3 me-1"></i>Custom
+                </button>
+              </div>
+              <input type="hidden" name="range" id="rangeInput" value="{{ range_filter }}" />
+            </div>
+
+            <!-- Custom Date Range -->
+            <div class="col-12">
+              <div id="customRangeBox" class="{% if tgl_awal %}show{% endif %} gap-2 align-items-end flex-wrap">
+                <div>
+                  <label class="form-label">Dari Tanggal</label>
+                  <input type="date" name="tgl_awal" class="form-control" value="{{ tgl_awal }}" style="width:160px" />
+                </div>
+                <div>
+                  <label class="form-label">Sampai Tanggal</label>
+                  <input type="date" name="tgl_akhir" class="form-control" value="{{ tgl_akhir }}"
+                    style="width:160px" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Status + Tombol -->
+            <div class="col-12 col-md-4">
+              <label class="form-label">Status Pengaduan</label>
+              <select name="status" class="form-select">
+                <option value="semua" {% if status_filter is "semua" %}selected{% endif %}>Semua Status</option>
+                {% for val, lbl in status_choices.items %}
+                <option value="{{ val }}" {% if status_filter is val %}selected{% endif %}>{{ lbl }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="col-12 col-md-auto d-flex gap-2 align-items-end">
+              <button type="submit" class="btn btn-primary fw-semibold">
+                <i class="bi bi-funnel-fill me-1"></i>Terapkan Filter
+              </button>
+              <a href="{% url 'complaint_statistic' %}" class="btn btn-outline-secondary fw-semibold">
+                <i class="bi bi-arrow-counterclockwise me-1"></i>Reset
+              </a>
+            </div>
+
+          </div>
+        </form>
+      </div>
+
+      <!-- ACTIVE FILTER INFO -->
+      {% if status_filter != 'semua' or tgl_awal %}
+      <div class="alert alert-primary d-flex align-items-center gap-2 mt-3 py-2 px-3 rounded-3"
+        style="font-size:.85rem;">
+        <i class="bi bi-funnel-fill"></i>
+        Filter aktif:
+        {% if status_filter != 'semua' %}<strong>Status: {{ status_choices|get:status_filter }}</strong>{% endif %}
+        {% if tgl_awal and tgl_akhir %}&nbsp;&middot; <strong>Tanggal: {{ tgl_awal }} s/d {{ tgl_akhir }}</strong>{% endif %}
+      </div>
+      {% endif %}
+
+      <!-- SUMMARY CARDS -->
+      <div class="row g-3 mt-1 align-items-stretch">
+
+        <div class="col-6 col-md-4 col-xl-2 d-flex">
+          <div class="stat-card">
+            <div class="stat-icon bg-primary bg-opacity-10 text-primary"><i class="bi bi-inbox-fill"></i></div>
+            <div>
+              <div class="stat-value text-primary">{{ total }}</div>
+              <div class="stat-label">Total</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-6 col-md-4 col-xl-2 d-flex">
+          <div class="stat-card">
+            <div class="stat-icon bg-success bg-opacity-10 text-success"><i class="bi bi-check-circle-fill"></i></div>
+            <div>
+              <div class="stat-value text-success">{{ total_selesai }}</div>
+              <div class="stat-label">Selesai</div>
+              <div class="stat-sub">{{ pct_selesai }}% dari total</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- <div class="col-6 col-md-4 col-xl-2 d-flex">
+          <div class="stat-card">
+            <div class="stat-icon bg-warning bg-opacity-10 text-warning"><i class="bi bi-hourglass-split"></i></div>
+            <div>
+              <div class="stat-value text-warning">{{ total_pending }}</div>
+              <div class="stat-label">Pending</div>
+            </div>
+          </div>
+        </div> -->
+
+        <div class="col-6 col-md-4 col-xl-2 d-flex">
+          <div class="stat-card">
+            <div class="stat-icon bg-info bg-opacity-10 text-info"><i class="bi bi-gear-fill"></i></div>
+            <div>
+              <div class="stat-value text-info">{{ total_diproses }}</div>
+              <div class="stat-label">Diproses</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- <div class="col-6 col-md-4 col-xl-2 d-flex">
+          <div class="stat-card">
+            <div class="stat-icon bg-danger bg-opacity-10 text-danger"><i class="bi bi-x-circle-fill"></i></div>
+            <div>
+              <div class="stat-value text-danger">{{ total_ditolak }}</div>
+              <div class="stat-label">Ditolak</div>
+            </div>
+          </div>
+        </div> -->
+
+        <div class="col-6 col-md-4 col-xl-2 d-flex">
+          <div class="stat-card">
+            <div class="stat-icon bg-secondary bg-opacity-10 text-secondary"><i class="bi bi-stopwatch-fill"></i></div>
+            <div>
+              <div class="stat-value text-secondary">{{ avg_hari }}<small style="font-size:.9rem;font-weight:600">
+                  hr</small></div>
+              <div class="stat-label">Rata-Rata</div>
+              <div class="stat-sub">Waktu selesai</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- PROGRESS PENYELESAIAN -->
+      <div class="mt-3 px-1">
+        <div class="d-flex justify-content-between mb-1">
+          <small class="fw-semibold text-muted">Tingkat Penyelesaian</small>
+          <small class="fw-bold text-success">{{ pct_selesai }}%</small>
+        </div>
+        <div class="progress">
+          <div class="progress-bar bg-success" id="progressBar" style="width:0%" role="progressbar"></div>
+        </div>
+      </div>
+
+      <!-- CHARTS -->
+      <div class="row g-3 mt-1">
+        <div class="col-12 col-lg-8">
+          <div class="chart-card h-100">
+            <div class="d-flex justify-content-between align-items-start">
+              <div>
+                <div class="card-title">Tren Pengaduan</div>
+                <div class="card-subtitle">Jumlah pengaduan per bulan</div>
+              </div>
+              <span class="badge bg-primary">Bulanan</span>
+            </div>
+            <hr class="chart-divider" />
+            <div id="chartTren"></div>
+          </div>
+        </div>
+        <div class="col-12 col-lg-4">
+          <div class="chart-card h-100">
+            <div>
+              <div class="card-title">Distribusi Status</div>
+              <div class="card-subtitle">Proporsi tiap status</div>
+            </div>
+            <hr class="chart-divider" />
+            <div id="chartDonut"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-3 mt-0">
+        <div class="col-12">
+          <div class="chart-card">
+            <div class="d-flex justify-content-between align-items-start">
+              <div>
+                <div class="card-title">Aktivitas 7 Hari Terakhir</div>
+                <div class="card-subtitle">Pengaduan masuk per hari</div>
+              </div>
+              <span class="badge bg-success">Harian</span>
+            </div>
+            <hr class="chart-divider" />
+            <div id="chartHarian"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TABLE -->
+      <div class="table-card mt-3">
+        <div class="tbl-header d-flex align-items-center justify-content-between">
+          <div>
+            <h6 class="mb-0 fw-bold">Pengaduan Terbaru</h6>
+            <small class="text-muted">5 pengaduan paling baru</small>
+          </div>
+          <a href="{% url list_url %}" class="btn btn-sm btn-outline-primary rounded-pill fw-semibold"
+            style="font-size:.8rem">
+            Lihat Semua <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </div>
+        <div class="table-responsive">
+          <table class="table mb-0">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Judul Pengaduan</th>
+                <th>Pelapor</th>
+                <th>Status</th>
+                <th>Tanggal</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for p in pengaduan_terbaru %}
+              <tr>
+                <td class="text-muted fw-semibold">{{ forloop.counter }}</td>
+                <td><span class="fw-semibold">{{ p.title|truncatechars:45 }}</span></td>
+                <td class="text-muted small">{{ p.user.get_full_name|default:p.user.username }}</td>
+                <td>
+                  {% if p.status == 'success' %}
+                  <span class="badge-status bg-success bg-opacity-15 text-success">Selesai</span>
+                  {% elif p.status == 'pending' %}
+                  <span class="badge-status bg-warning bg-opacity-15 text-warning">Pending</span>
+                  {% elif p.status == 'waiting' %}
+                  <span class="badge-status bg-info bg-opacity-15 text-info">Diproses</span>
+                  {% else %}
+                  <span class="badge-status bg-secondary bg-opacity-15 text-secondary">{{ p.status }}</span>
+                  {% endif %}
+                </td>
+                <td class="text-muted small">{{ p.created_at|date:"d M Y" }}</td>
+                <td>
+                  <a href="{% url 'complaint_detail' p.id %}" class="btn btn-sm btn-outline-secondary rounded-pill"
+                    style="font-size:.75rem;padding:.2rem .6rem">
+                    Detail
+                  </a>
+                </td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="6" class="text-center text-muted py-4">
+                  <i class="bi bi-inbox fs-4 d-block mb-1"></i>
+                  Tidak ada data pengaduan
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div><!-- /container -->
+  </section>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/apexcharts@3.49.0/dist/apexcharts.min.js"></script>
+
+<script>
+  // ─── Data dari Django ────────────────────────────────────────────
+  const trendLabels = {{ tren_labels| safe }};
+  const trendValues = {{ tren_values| safe }};
+  const statusLabels = {{ status_labels| safe }};
+  const statusValues = {{ status_values| safe }};
+  const statusColors = {{ status_colors| safe }};
+  const harianLabels = {{ harian_labels| safe }};
+  const harianValues = {{ harian_values| safe }};
+  const pctSelesai = {{ pct_selesai }};
+
+  // ─── Progress Bar ────────────────────────────────────────────────
+  setTimeout(() => {
+    document.getElementById('progressBar').style.width = pctSelesai + '%';
+  }, 300);
+
+  // ─── Shared ApexCharts options ───────────────────────────────────
+  const fontFamily = "'Plus Jakarta Sans', sans-serif";
+
+  // 1. Grafik Tren Bulanan (Area)
+  new ApexCharts(document.getElementById('chartTren'), {
+    series: [{ name: 'Pengaduan', data: trendValues }],
+    chart: {
+      type: 'area',
+      height: 280,
+      toolbar: { show: false },
+      fontFamily,
+      animations: { enabled: true, easing: 'easeinout', speed: 700 }
+    },
+    xaxis: {
+      categories: trendLabels,
+      labels: { style: { fontSize: '12px', colors: '#64748b' } },
+      axisBorder: { show: false },
+      axisTicks: { show: false }
+    },
+    yaxis: {
+      labels: {
+        style: { fontSize: '12px', colors: '#64748b' },
+        formatter: v => Math.round(v)
+      }
+    },
+    fill: {
+      type: 'gradient',
+      gradient: {
+        shadeIntensity: 1,
+        opacityFrom: 0.38,
+        opacityTo: 0.02,
+        stops: [0, 100]
+      }
+    },
+    stroke: { curve: 'smooth', width: 3 },
+    colors: ['#2563eb'],
+    dataLabels: { enabled: false },
+    grid: {
+      borderColor: '#e2e8f4',
+      strokeDashArray: 4,
+      xaxis: { lines: { show: false } }
+    },
+    tooltip: {
+      theme: 'light',
+      y: { formatter: v => v + ' pengaduan' }
+    },
+    markers: {
+      size: 4,
+      colors: ['#2563eb'],
+      strokeColors: '#fff',
+      strokeWidth: 2,
+      hover: { size: 6 }
+    }
+  }).render();
+
+  // 2. Grafik Donut Status
+  const donutEmpty = statusValues.length === 0 || statusValues.every(v => v === 0);
+  new ApexCharts(document.getElementById('chartDonut'), {
+    series: donutEmpty ? [1] : statusValues,
+    labels: donutEmpty ? ['Tidak Ada Data'] : statusLabels,
+    chart: {
+      type: 'donut',
+      height: 280,
+      fontFamily,
+      animations: { enabled: true, easing: 'easeinout', speed: 700 }
+    },
+    colors: donutEmpty ? ['#e2e8f4'] : statusColors,
+    plotOptions: {
+      pie: {
+        donut: {
+          size: '65%',
+          labels: {
+            show: true,
+            total: {
+              show: true,
+              label: 'Total',
+              fontSize: '13px',
+              fontWeight: 700,
+              color: '#64748b',
+              formatter: w => donutEmpty ? 0 : w.globals.seriesTotals.reduce((a, b) => a + b, 0)
+            }
+          }
+        }
+      }
+    },
+    dataLabels: { enabled: false },
+    legend: {
+      position: 'bottom',
+      fontSize: '13px',
+      fontWeight: 600,
+      markers: { width: 10, height: 10, radius: 3 }
+    },
+    stroke: { width: 0 },
+    tooltip: {
+      y: { formatter: v => v + ' pengaduan' }
+    }
+  }).render();
+
+  // 3. Grafik Harian (Bar)
+  new ApexCharts(document.getElementById('chartHarian'), {
+    series: [{ name: 'Pengaduan', data: harianValues }],
+    chart: {
+      type: 'bar',
+      height: 220,
+      toolbar: { show: false },
+      fontFamily,
+      animations: { enabled: true, easing: 'easeinout', speed: 700 }
+    },
+    xaxis: {
+      categories: harianLabels,
+      labels: { style: { fontSize: '12px', colors: '#64748b' } },
+      axisBorder: { show: false },
+      axisTicks: { show: false }
+    },
+    yaxis: {
+      labels: {
+        style: { fontSize: '12px', colors: '#64748b' },
+        formatter: v => Math.round(v)
+      }
+    },
+    plotOptions: {
+      bar: {
+        borderRadius: 7,
+        columnWidth: '50%',
+        dataLabels: { position: 'top' }
+      }
+    },
+    colors: ['#2563eb'],
+    dataLabels: {
+      enabled: true,
+      formatter: v => v > 0 ? v : '',
+      style: { fontSize: '11px', fontWeight: 700, colors: ['#2563eb'] },
+      offsetY: -22
+    },
+    grid: {
+      borderColor: '#e2e8f4',
+      strokeDashArray: 4,
+      xaxis: { lines: { show: false } }
+    },
+    tooltip: {
+      y: { formatter: v => v + ' pengaduan' }
+    },
+    states: {
+      hover: { filter: { type: 'lighten', value: 0.1 } }
+    }
+  }).render();
+
+  // ─── Filter Helpers ──────────────────────────────────────────────
+  function setRange(val) {
+    document.getElementById('rangeInput').value = val;
+    // Reset custom date inputs
+    document.querySelectorAll('[name=tgl_awal],[name=tgl_akhir]').forEach(el => el.value = '');
+    document.getElementById('customRangeBox').classList.remove('show');
+    document.getElementById('filterForm').submit();
+  }
+
+  function toggleCustom() {
+    const box = document.getElementById('customRangeBox');
+    box.classList.toggle('show');
+  }
+</script>
+{% endblock %}

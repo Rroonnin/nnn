@@ -1,0 +1,193 @@
+{% extends "layouts/public_base.html" %}
+
+{% block page_title %}Cek Status Tiket{% endblock page_title %}
+
+{% block public_content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <div>
+    <h2 class="h4 mb-1">Cek Status Pengaduan</h2>
+    <p class="subtitle mb-0">Masukkan kode tiket untuk melihat detail pengaduan dan status terbaru.</p>
+  </div>
+  <a href="{% url 'public_landing' %}" class="btn btn-outline-secondary">Kembali</a>
+</div>
+
+<section class="card-soft mb-3">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-md-9">
+      <label for="id_ticket_code" class="form-label">Kode Tiket</label>
+      <input
+        type="text"
+        class="form-control"
+        id="id_ticket_code"
+        name="ticket_code"
+        value="{{ ticket_code }}"
+        placeholder="Contoh: UVC-ABC12345"
+        required
+      >
+    </div>
+    <div class="col-md-3 d-grid">
+      <button type="submit" class="btn btn-primary">Cek Status</button>
+    </div>
+  </form>
+</section>
+
+<section class="card-soft mb-3 d-none" id="ticket-history-section">
+  <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap mb-3">
+    <div>
+      <h3 class="h6 mb-1">Tiket yang Pernah Dicek / Diajukan</h3>
+      <p class="text-muted mb-0">Tiket ini tersimpan hanya di browser yang sedang Anda gunakan.</p>
+    </div>
+    <button type="button" class="btn btn-outline-danger btn-sm" id="clear-ticket-history">Hapus Riwayat</button>
+  </div>
+  <div class="d-flex gap-2 flex-wrap" id="ticket-history-list"></div>
+</section>
+
+{% if searched and not obj %}
+<section class="alert alert-warning mb-0">
+  Kode tiket tidak ditemukan. Pastikan kode yang dimasukkan sudah benar.
+</section>
+{% endif %}
+
+{% if obj %}
+{% if obj.status == 'converted' and obj.converted_complaint %}
+<section class="card-soft border-success mb-3">
+  <p class="mb-2">
+    <strong>Saat ini proses pengerjaan pengaduan Anda adalah:</strong>
+  </p>
+  <p class="mb-0">
+    {% if obj.converted_complaint.status == 'waiting' %}
+    <span class="badge text-bg-warning">Sedang Diproses oleh Teknisi</span>
+    {% else %}
+    <span class="badge text-bg-success">{{ obj.converted_complaint.get_status_display }}</span>
+    {% endif %}
+  </p>
+  <small class="text-muted d-block mt-2">Pengaduan Anda telah masuk tahap penanganan resmi oleh teknisi.</small>
+</section>
+{% endif %}
+
+<section class="card-soft">
+  <h3 class="h5 mb-3">Detail Pengaduan</h3>
+
+  <div class="mb-3">
+    <span class="badge text-bg-primary">{{ obj.get_status_display }}</span>
+    <p class="mt-2 mb-0 text-muted">{{ status_description }}</p>
+  </div>
+
+  <dl class="row mb-0">
+    <dt class="col-sm-4">Kode Tiket</dt>
+    <dd class="col-sm-8">{{ obj.ticket_code }}</dd>
+
+    <dt class="col-sm-4">Nama Pelapor</dt>
+    <dd class="col-sm-8">{{ obj.complainant_name }}</dd>
+
+    <dt class="col-sm-4">Nomor HP</dt>
+    <dd class="col-sm-8">{{ obj.complainant_phone|default:'-' }}</dd>
+
+    <dt class="col-sm-4">Dinas Asal</dt>
+    <dd class="col-sm-8">{{ obj.location }}</dd>
+
+    <dt class="col-sm-4">Jenis Pengaduan</dt>
+    <dd class="col-sm-8">{{ obj.get_complaint_type_display }}</dd>
+
+    <dt class="col-sm-4">Deskripsi</dt>
+    <dd class="col-sm-8">{{ obj.description|default:'-' }}</dd>
+
+    <dt class="col-sm-4">Waktu Submit</dt>
+    <dd class="col-sm-8">{{ obj.created_at|date:'d M Y H:i' }}</dd>
+
+    <dt class="col-sm-4">Update Terakhir</dt>
+    <dd class="col-sm-8">{{ obj.updated_at|date:'d M Y H:i' }}</dd>
+
+    {% if obj.verification_note %}
+    <dt class="col-sm-4">Catatan Verifikasi</dt>
+    <dd class="col-sm-8">{{ obj.verification_note }}</dd>
+    {% endif %}
+
+    {% if obj.rejection_reason %}
+    <dt class="col-sm-4">Alasan Penolakan</dt>
+    <dd class="col-sm-8">{{ obj.rejection_reason }}</dd>
+    {% endif %}
+  </dl>
+</section>
+{% endif %}
+{% endblock public_content %}
+
+{% block extra_scripts %}
+<script>
+  (function () {
+    var storageKey = 'publicComplaintTicketCodes';
+    var currentTicketCode = '{{ ticket_code|escapejs }}';
+    var formInput = document.getElementById('id_ticket_code');
+    var historySection = document.getElementById('ticket-history-section');
+    var historyList = document.getElementById('ticket-history-list');
+    var clearButton = document.getElementById('clear-ticket-history');
+
+    if (!window.localStorage || !formInput || !historySection || !historyList || !clearButton) {
+      return;
+    }
+
+    function readTickets() {
+      try {
+        var raw = JSON.parse(window.localStorage.getItem(storageKey) || '[]');
+        return raw.filter(function (item) {
+          return typeof item === 'string' && item;
+        });
+      } catch (error) {
+        return [];
+      }
+    }
+
+    function writeTickets(items) {
+      window.localStorage.setItem(storageKey, JSON.stringify(items.slice(0, 10)));
+    }
+
+    function rememberTicket(ticketCode) {
+      if (!ticketCode) {
+        return;
+      }
+
+      var items = readTickets().filter(function (item) {
+        return item !== ticketCode;
+      });
+
+      items.unshift(ticketCode);
+      writeTickets(items);
+    }
+
+    function renderTickets() {
+      var items = readTickets();
+      historyList.innerHTML = '';
+
+      if (!items.length) {
+        historySection.classList.add('d-none');
+        return;
+      }
+
+      historySection.classList.remove('d-none');
+
+      items.forEach(function (ticketCode) {
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'btn btn-outline-primary btn-sm';
+        button.textContent = ticketCode;
+        button.addEventListener('click', function () {
+          formInput.value = ticketCode;
+          formInput.form.submit();
+        });
+        historyList.appendChild(button);
+      });
+    }
+
+    if (currentTicketCode) {
+      rememberTicket(currentTicketCode);
+    }
+
+    clearButton.addEventListener('click', function () {
+      window.localStorage.removeItem(storageKey);
+      renderTickets();
+    });
+
+    renderTickets();
+  })();
+</script>
+{% endblock extra_scripts %}

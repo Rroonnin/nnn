@@ -1,0 +1,248 @@
+{% extends "layouts/base.html" %}
+{% load static get_attribute %}
+{% load lookup_tags user_tags detail_tags %}
+
+{% block title %} {% if page_title %} {{page_title}} {% else %} Detail {% endif %} {% endblock title %}
+
+{% block extrastyle %}
+
+{% endblock extrastyle %}
+
+{% block content %}
+
+<div class="content-wrapper">
+    <!-- Content Header (Page header) -->
+    <section class="content-header">
+        <div class="container-fluid">
+            <div class="row mb-2">
+                <div class="col-sm-6">
+                    <h1>Detail {{ name }}</h1>
+                </div>
+                <div class="col-sm-6">
+                    <ol class="breadcrumb float-sm-right">
+                        <li class="breadcrumb-item"><a href="/">Home</a></li>
+                        <li class="breadcrumb-item active">
+                            <a href="{% url list_url %}">{{ name }}</a>
+                        </li>
+                        <li class="breadcrumb-item active">
+                            <a href="{% url create_url %}">Detail</a>
+                        </li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </section>
+    <section class="content">
+        <div class="container-fluid">
+            <div class="row">
+                <!-- [ Typography ] start -->
+                <div class="col-sm-12">
+                    <div class="card card-outline card-primary">
+                        <div class="card-header p-0 pt-1">
+                            <ul class="nav nav-tabs" id="complaint-detail-tabs" role="tablist">
+                                <li class="nav-item">
+                                    <a class="nav-link active" id="tab-detail-link" data-toggle="pill" href="#tab-detail"
+                                        role="tab" aria-controls="tab-detail" aria-selected="true">Detail Pengaduan</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link" id="tab-resolution-link" data-toggle="pill" href="#tab-resolution"
+                                        role="tab" aria-controls="tab-resolution" aria-selected="false">Penyelesaian Pengaduan</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link" id="tab-download-link" data-toggle="pill" href="#tab-download"
+                                        role="tab" aria-controls="tab-download" aria-selected="false">Unduh Dokumen</a>
+                                </li>
+                            </ul>
+                        </div>
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <a href="{% url list_url %}" class="btn btn-secondary">
+                                    ← Kembali
+                                </a>
+                                {% if request.user|has_group:"Admin Role" or request.user|has_group:"Technician Role" and request.user in obj.assignment.technicians.all %}
+                                <a href="{% url 'assignment_detail' obj.assignment.id %}" class="btn btn-info ml-2">
+                                    Lihat Penugasan
+                                </a>
+                                {% endif %}
+                            </div>
+                            <div class="tab-content" id="complaint-detail-tabs-content">
+                                <div class="tab-pane fade show active" id="tab-detail" role="tabpanel"
+                                    aria-labelledby="tab-detail-link">
+                                    <h2>{{ obj.title }}</h2>
+                                    {% detail "Nama Pelapor" obj.complainant %}
+                                    {% detail "Dinas" obj.user.get_full_name %}
+                                    {% detail "Tipe Aduan" obj.get_complaint_type_display %}
+                                    {% detail "Deskripsi" obj.description %}
+                                    {% detail "Lokasi" obj.location %}
+                                    {% detail "Status Perangkat" obj.get_hardware_status_display %}
+                                    {% detail "Kondisi Alam" obj.natural_conditions %}
+                                    {% detail "Teknisi Penanggung Jawab" obj.assignment.get_technician_names %}
+                                    {% detail "Status" obj.get_status_display %}
+                                    {% detail "Dibuat" obj.created_at|date:"d M Y H:i" %}
+                                    {% detail "Diubah" obj.updated_at|date:"d M Y H:i" %}
+
+                                    {% for technician in obj.assignment.technicians.all %}
+                                        {% url 'userprofile_detail' technician.id as technician_profile_url %}
+                                        {% if forloop.first %}
+                                        {% detail "Profil Teknisi" href=technician_profile_url href_text=technician.get_full_name btn_class="btn btn-sm btn-outline-primary" %}
+                                        {% else %}
+                                        {% detail "" href=technician_profile_url href_text=technician.get_full_name btn_class="btn btn-sm btn-outline-primary" %}
+                                        {% endif %}
+                                    {% empty %}
+                                        {% detail "Profil Teknisi" "-" %}
+                                    {% endfor %}
+
+                                    {% if obj.attachment %}
+                                    {% detail "Lampiran" href=obj.attachment.url href_text="Lihat Lampiran" btn_class="btn btn-sm btn-outline-info" target="_blank" %}
+                                    {% else %}
+                                    {% detail "Lampiran" "Tidak ada lampiran" %}
+                                    {% endif %}
+
+                                    <hr>
+
+                                    <!-- {# HANYA TAMPILKAN BUTTON EDIT/DELETE JIKA:
+                                        1. STATUS masih Pending
+                                        2. USER saat ini adalah pemilik pengaduan
+
+                                        ATAU
+
+                                        3. USER saat ini adalah admin
+                                    #} -->
+                                    {% if obj.status == "waiting" and obj.user == request.user or request.user|has_group:"Admin Role" %}
+                                    <form action="{% url remove_url obj.id %}" method="post">
+                                        {% csrf_token %}
+                                        <a href="{% url update_url obj.id %}" class="btn btn-warning">Edit</a>
+                                        <button type="button" class="btn btn-danger d-inline-block btn-confirm-delete">Hapus</button>
+                                    </form>
+                                    {% endif %}
+                                </div>
+
+                                <div class="tab-pane fade" id="tab-resolution" role="tabpanel"
+                                    aria-labelledby="tab-resolution-link">
+                                    <h2 class="mb-3">Penyelesaian Pengaduan</h2>
+                                    {% if obj.assignment.attachment %}
+                                    <p>
+                                        Bukti Selesai:
+                                        <a href="{{ obj.assignment.attachment.url }}" target="_blank" class="btn btn-sm btn-info ml-2">
+                                            Preview Bukti Selesai
+                                        </a>
+                                    </p>
+                                    {% else %}
+                                    <p>Pengaduan ini tidak memiliki bukti selesai.</p>
+                                    {% endif %}
+
+                                    <hr>
+                                    <div class="card">
+                                        <div class="card-header">
+                                            <h2>Selesaikan Pengaduan</h2>
+                                        </div>
+                                        <div class="card-body">
+                                            {% if obj.status != 'success' and obj.assignment.user_approved != True %}
+                                            {% if request.user == obj.user %}
+                                            <form action="{% url 'complaint_approve' obj.id %}" method="post"
+                                                enctype="multipart/form-data">
+                                                {% csrf_token %}
+                                                <button type="button" class="btn btn-success btn-confirm-approve">Selesaikan</button>
+                                            </form>
+                                            {% else %}
+                                            <p>Pengaduan ini belum diselesaikan.</p>
+                                            {% endif %}
+                                            {% else %}
+                                            <p>Pengaduan ini sudah diselesaikan.</p>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="tab-pane fade" id="tab-download" role="tabpanel"
+                                    aria-labelledby="tab-download-link">
+                                    <h2 class="mb-3">Unduh Dokumen</h2>
+                                    <form action="{% url 'complaint_document_download' obj.id %}" method="post">
+                                        {% csrf_token %}
+
+                                        <div class="form-group">
+                                            <label class="font-weight-bold d-block">Pilih Dokumen</label>
+                                            <div class="custom-control custom-radio">
+                                                <input class="custom-control-input" type="radio" id="doc-news" name="document_type" value="news" checked>
+                                                <label for="doc-news" class="custom-control-label">Berita Acara</label>
+                                            </div>
+                                            <div class="custom-control custom-radio">
+                                                <input class="custom-control-input" type="radio" id="doc-assignment-letter" name="document_type" value="assignment_letter">
+                                                <label for="doc-assignment-letter" class="custom-control-label">Surat Tugas</label>
+                                            </div>
+                                            <div class="custom-control custom-radio">
+                                                <input class="custom-control-input" type="radio" id="doc-official-memo" name="document_type" value="official_memo">
+                                                <label for="doc-official-memo" class="custom-control-label">Nota Dinas</label>
+                                            </div>
+                                        </div>
+
+                                        <div class="form-group">
+                                            <label class="font-weight-bold d-block">Download Sebagai</label>
+                                            <div class="custom-control custom-radio">
+                                                <input class="custom-control-input" type="radio" id="format-word" name="document_format" value="word" checked>
+                                                <label for="format-word" class="custom-control-label">Word (.docx)</label>
+                                            </div>
+                                            <div class="custom-control custom-radio">
+                                                <input class="custom-control-input" type="radio" id="format-pdf" name="document_format" value="pdf">
+                                                <label for="format-pdf" class="custom-control-label">PDF (.pdf)</label>
+                                            </div>
+                                        </div>
+
+                                        <div class="form-group" id="official-memo-activity-date-group" style="display: none;">
+                                            <label for="official-memo-activity-date" class="font-weight-bold">Tanggal Kegiatan</label>
+                                            <input
+                                                type="text"
+                                                class="form-control"
+                                                id="official-memo-activity-date"
+                                                name="activity_date"
+                                                placeholder="Contoh: 13 Maret 2026"
+                                            >
+                                            <small class="form-text text-muted">Diisi saat memilih dokumen Nota Dinas.</small>
+                                        </div>
+
+                                        <button type="submit" class="btn btn-primary">Unduh Dokumen</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<!-- Manual Defined -->
+<script>
+    confirmDelete(".btn-confirm-delete");
+    swalConfirm(".btn-confirm-approve", "Apakah anda yakin?", "Aksi ini tidak dapat dibatalkan.");
+
+    (function () {
+        const memoRadio = document.getElementById('doc-official-memo');
+        const allDocTypeRadios = document.querySelectorAll('input[name="document_type"]');
+        const activityDateGroup = document.getElementById('official-memo-activity-date-group');
+        const activityDateInput = document.getElementById('official-memo-activity-date');
+
+        if (!memoRadio || !activityDateGroup || !activityDateInput) {
+            return;
+        }
+
+        function toggleActivityDateInput() {
+            const isOfficialMemoSelected = memoRadio.checked;
+            activityDateGroup.style.display = isOfficialMemoSelected ? 'block' : 'none';
+            activityDateInput.required = isOfficialMemoSelected;
+            if (!isOfficialMemoSelected) {
+                activityDateInput.value = '';
+            }
+        }
+
+        allDocTypeRadios.forEach(function (radio) {
+            radio.addEventListener('change', toggleActivityDateInput);
+        });
+
+        toggleActivityDateInput();
+    })();
+</script>
+{% endblock %}

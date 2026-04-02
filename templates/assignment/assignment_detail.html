@@ -1,0 +1,163 @@
+{% extends "layouts/base.html" %}
+{% load static get_attribute %}
+{% load lookup_tags user_tags detail_tags %}
+
+{% block title %} {% if page_title %} {{page_title}} {% else %} Detail {% endif %} {% endblock title %}
+
+{% block extrastyle %}
+
+{% endblock extrastyle %}
+
+{% block content %}
+<div class="content-wrapper">
+    <!-- Content Header (Page header) -->
+    <section class="content-header">
+        <div class="container-fluid">
+            <div class="row mb-2">
+                <div class="col-sm-6">
+                    <h1>Detail {{ name }}</h1>
+                </div>
+                <div class="col-sm-6">
+                    <ol class="breadcrumb float-sm-right">
+                        <li class="breadcrumb-item"><a href="/">Home</a></li>
+                        <li class="breadcrumb-item active">
+                            <a href="{% url list_url %}">{{ name }}</a>
+                        </li>
+                        <li class="breadcrumb-item active">
+                            <a href="{% url create_url %}">Detail</a>
+                        </li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </section>
+    <section class="content">
+        <div class="container-fluid">
+            <div class="row">
+                <!-- [ Typography ] start -->
+                <div class="col-sm-12">
+                    <div class="card card-outline card-primary">
+                        <div class="card-header p-0 pt-1">
+                            <ul class="nav nav-tabs" id="assignment-detail-tabs" role="tablist">
+                                <li class="nav-item">
+                                    <a class="nav-link active" id="tab-assignment-detail-link" data-toggle="pill"
+                                        href="#tab-assignment-detail" role="tab" aria-controls="tab-assignment-detail"
+                                        aria-selected="true">Detail Penugasan</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link" id="tab-assignment-resolution-link" data-toggle="pill"
+                                        href="#tab-assignment-resolution" role="tab"
+                                        aria-controls="tab-assignment-resolution" aria-selected="false">Penyelesaian Penugasan</a>
+                                </li>
+                            </ul>
+                        </div>
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <a href="{% url list_url %}" class="btn btn-secondary">
+                                    ← Kembali
+                                </a>
+                                {% if obj.source_type == 'complaint' %}
+                                <a href="{% url 'complaint_detail' obj.complaint.id %}" class="btn btn-info ml-2">
+                                    Lihat Detail Aduan
+                                </a>
+                                {% endif %}
+                            </div>
+
+                            <div class="tab-content" id="assignment-detail-tabs-content">
+                                <div class="tab-pane fade show active" id="tab-assignment-detail" role="tabpanel"
+                                    aria-labelledby="tab-assignment-detail-link">
+                                    <h2>{{ obj.get_source_type_display }}</h2>
+                                    {% detail "Nama Teknisi" obj.get_technician_names %}
+                                    {% detail "Persetujuan User" obj.get_string_user_approved_status %}
+                                    {% detail "Persetujuan Teknisi" obj.get_string_technician_approved_status %}
+                                    {% detail "Status Penanganan" obj.get_status_display %}
+                                    {% if obj.complaint %}
+                                    {% detail "Status Pengaduan" obj.complaint.get_status_display %}
+                                    {% else %}
+                                    {% detail "Status Pengaduan" "-" %}
+                                    {% endif %}
+                                    {% detail "Dibuat" obj.created_at|date:"d M Y H:i" %}
+                                    {% detail "Tanggal Selesai" obj.finish_at|date:"d M Y H:i" %}
+
+                                    {% if obj.source_type == 'complaint' %}
+                                    {% detail "Dinas" obj.complaint.user.get_full_name %}
+                                    {% detail "Tipe Aduan" obj.complaint.get_complaint_type_display %}
+                                    {% else %}
+                                    {% detail "Detail Tugas" obj.task_detail %}
+                                    {% endif %}
+
+                                    {% url 'assignment_progress' obj.id as assignment_progress_url %}
+                                    {% detail "Progress Penugasan" href=assignment_progress_url href_text="Lihat Progress Penugasan" btn_class="btn btn-sm btn-outline-info" %}
+
+                                    <hr>
+
+                                    <!-- {# HANYA TAMPILKAN BUTTON EDIT/DELETE JIKA:
+                                        1. USER saat ini adalah admin
+                                    #} -->
+                                    {% if request.user|has_group:"Admin Role" %}
+                                    <form action="{% url remove_url obj.id %}" method="post">
+                                        {% csrf_token %}
+                                        <a href="{% url update_url obj.id %}" class="btn btn-warning">Edit</a>
+                                        <button type="button" class="btn btn-danger d-inline-block btn-confirm-delete">Hapus</button>
+                                    </form>
+                                    {% endif %}
+                                </div>
+
+                                <div class="tab-pane fade" id="tab-assignment-resolution" role="tabpanel"
+                                    aria-labelledby="tab-assignment-resolution-link">
+                                    <h2 class="mb-3">Penyelesaian Penugasan</h2>
+                                    {% if obj.attachment %}
+                                    <p>
+                                        Bukti Penyelesaian:
+                                        <a href="{{ obj.attachment.url }}" target="_blank" class="btn btn-sm btn-info ml-2">
+                                            Preview Bukti Penyelesaian
+                                        </a>
+                                    </p>
+                                    {% else %}
+                                    <p>Penugasan ini tidak memiliki bukti penyelesaian.</p>
+                                    {% endif %}
+
+                                    <hr>
+                                    <div class="card">
+                                        <div class="card-header">
+                                            <h2 class="mb-0">Selesaikan Penugasan</h2>
+                                        </div>
+                                        <div class="card-body">
+                                            {% if messages %}
+                                                {% for message in messages %}
+                                                    <div class="alert alert-danger">{{ message }}</div>
+                                                {% endfor %}
+                                            {% endif %}
+                                            <form action="{% url 'assignment_approve' obj.id %}" method="post"
+                                                enctype="multipart/form-data">
+                                                {% csrf_token %}
+                                                {{ form.attachment }}
+                                                {% if obj.status == 'success' or obj.technician_approved == True %}
+                                                <strong>Tugas ini sudah diselesaikan.</strong>
+                                                <br>
+                                                <button type="button" class="btn btn-success btn-confirm-approve mt-3">Perbarui Bukti</button>
+                                                {% else %}
+                                                <br>
+                                                <button type="button" class="btn btn-success btn-confirm-approve mt-3">Unggah Bukti</button>
+                                                {% endif %}
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<!-- Manual Defined -->
+<script>
+    confirmDelete(".btn-confirm-delete");
+    swalConfirm(".btn-confirm-approve", "Apakah anda yakin?", "Aksi ini tidak dapat dibatalkan.");
+</script>
+{% endblock %}

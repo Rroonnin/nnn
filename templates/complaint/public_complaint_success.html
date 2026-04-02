@@ -1,0 +1,48 @@
+{% extends "layouts/public_base.html" %}
+
+{% block page_title %}Pengaduan Terkirim{% endblock page_title %}
+
+{% block public_content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <div>
+    <h2 class="h4 mb-1">Pengaduan Berhasil Dikirim</h2>
+    <p class="subtitle mb-0">Terima kasih, laporan Anda sudah kami terima.</p>
+  </div>
+  <a href="{% url 'public_landing' %}" class="btn btn-outline-secondary">Kembali</a>
+</div>
+
+<section class="card-soft border-success">
+  <p class="mb-2">Kode tiket pengaduan Anda:</p>
+  <h4 class="mb-3"><strong>{{ ticket_code }}</strong></h4>
+  <p class="text-muted mb-3">Simpan kode tiket ini untuk kebutuhan pelacakan atau konfirmasi ke petugas.</p>
+  <div class="d-flex gap-2 flex-wrap">
+    <a href="{% url 'public_complaint_status' %}?ticket_code={{ ticket_code }}" class="btn btn-primary">Lihat Status Tiket</a>
+    <a href="{% url 'public_complaint_create' %}" class="btn btn-secondary">Kirim Pengaduan Baru</a>
+  </div>
+</section>
+{% endblock public_content %}
+
+{% block extra_scripts %}
+<script>
+  (function () {
+    var storageKey = 'publicComplaintTicketCodes';
+    var ticketCode = '{{ ticket_code|escapejs }}';
+
+    if (!ticketCode || !window.localStorage) {
+      return;
+    }
+
+    try {
+      var existing = JSON.parse(window.localStorage.getItem(storageKey) || '[]');
+      var normalized = existing.filter(function (item) {
+        return typeof item === 'string' && item && item !== ticketCode;
+      });
+
+      normalized.unshift(ticketCode);
+      window.localStorage.setItem(storageKey, JSON.stringify(normalized.slice(0, 10)));
+    } catch (error) {
+      console.warn('Gagal menyimpan tiket ke browser.', error);
+    }
+  })();
+</script>
+{% endblock extra_scripts %}

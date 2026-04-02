@@ -1,0 +1,47 @@
+{% load i18n static admin_adminlte %}
+
+<!-- Main Sidebar Container -->
+<aside class="main-sidebar sidebar-dark-primary elevation-4">
+  <!-- Brand Logo -->
+  <a href="{% url 'dashboard' %}" class="brand-link">
+    
+    <span class="brand-text font-weight-light"><b>NOC</b> Kominfo Dumai</span>
+  </a>
+
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <!-- Sidebar user panel (optional) -->
+    <div class="user-panel mt-3 pb-3 mb-3 d-flex">
+      <div class="image">
+        <img src="{% static 'img/user.png' %}" class="img-circle elevation-2" alt="User Image">
+      </div>
+      {% if request.user.is_authenticated %}
+      <div class="info">
+          <a href="{% url 'userprofile_detail' request.user.id %}" class="d-block">{{request.user.username}}</a>
+      </div>
+      {% else %}
+      <div class="info">
+          <a href="#" onclick="event.preventDefault();" class="d-block">User Tamu</a>
+      </div>
+      {% endif %}    
+    </div>
+    <!-- SidebarSearch Form -->
+    <!-- <div class="form-inline">
+      <div class="input-group" data-widget="sidebar-search">
+        <input class="form-control form-control-sidebar" type="search" placeholder="Search" aria-label="Search">
+        <div class="input-group-append">
+          <button class="btn btn-sidebar">
+            <i class="fas fa-search fa-fw"></i>
+          </button>
+        </div>
+      </div>
+    </div> -->
+
+    <!-- Sidebar Menu -->
+    <nav class="mt-2">
+      {% include 'includes/menu-list.html' %}
+    </nav>
+    <!-- /.sidebar-menu -->
+  </div>
+  <!-- /.sidebar -->
+</aside>

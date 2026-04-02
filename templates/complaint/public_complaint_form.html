@@ -1,0 +1,102 @@
+{% extends "layouts/public_base.html" %}
+
+{% block page_title %}Pengaduan Publik{% endblock page_title %}
+
+{% block public_content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <div>
+    <h2 class="h4 mb-1">Form Pengaduan Publik</h2>
+    <p class="subtitle mb-0">Isi form berikut tanpa login. Tim kami akan melakukan verifikasi terlebih dahulu.</p>
+  </div>
+  <a href="{% url 'public_landing' %}" class="btn btn-outline-secondary">Kembali</a>
+</div>
+
+<section class="card-soft">
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+    <div class="alert alert-danger">
+      {{ form.non_field_errors }}
+    </div>
+    {% endif %}
+
+    <div class="form-group mb-3">
+      <label for="{{ form.complainant_name.id_for_label }}">{{ form.complainant_name.label }}</label>
+      {{ form.complainant_name }}
+      {% if form.complainant_name.errors %}
+      <small class="text-danger d-block">{{ form.complainant_name.errors|striptags }}</small>
+      {% endif %}
+    </div>
+
+    <div class="form-group mb-3">
+      <label for="{{ form.complainant_phone.id_for_label }}">{{ form.complainant_phone.label }}</label>
+      {{ form.complainant_phone }}
+      {% if form.complainant_phone.errors %}
+      <small class="text-danger d-block">{{ form.complainant_phone.errors|striptags }}</small>
+      {% endif %}
+    </div>
+
+    <div class="form-group mb-3">
+      <label for="{{ form.location.id_for_label }}">{{ form.location.label }}</label>
+      {{ form.location }}
+      {% if form.location.errors %}
+      <small class="text-danger d-block">{{ form.location.errors|striptags }}</small>
+      {% endif %}
+    </div>
+
+    <div class="form-group mb-3">
+      <label for="{{ form.complaint_type.id_for_label }}">{{ form.complaint_type.label }}</label>
+      {{ form.complaint_type }}
+      {% if form.complaint_type.errors %}
+      <small class="text-danger d-block">{{ form.complaint_type.errors|striptags }}</small>
+      {% endif %}
+    </div>
+
+    <div class="form-group mb-3" id="description-wrapper" style="display: none;">
+      <label for="{{ form.description.id_for_label }}">{{ form.description.label }}</label>
+      {{ form.description }}
+      <small class="text-muted">Isi detail gangguan jika memilih jenis pengaduan Lainnya.</small>
+      {% if form.description.errors %}
+      <small class="text-danger d-block">{{ form.description.errors|striptags }}</small>
+      {% endif %}
+    </div>
+
+    <div class="form-group mb-3">
+      <label for="{{ form.attachment.id_for_label }}">{{ form.attachment.label }}</label>
+      {{ form.attachment }}
+      <small class="text-muted">Lampiran wajib diisi (foto/screenshot kondisi gangguan).</small>
+      {% if form.attachment.errors %}
+      <small class="text-danger d-block">{{ form.attachment.errors|striptags }}</small>
+      {% endif %}
+    </div>
+
+    <button type="submit" class="btn btn-primary">Kirim Pengaduan</button>
+  </form>
+</section>
+{% endblock public_content %}
+
+{% block extra_scripts %}
+<script>
+  (function () {
+    const complaintType = document.getElementById('id_complaint_type');
+    const descriptionWrapper = document.getElementById('description-wrapper');
+    const descriptionInput = document.getElementById('id_description');
+
+    function toggleDescription() {
+      const isOther = complaintType && complaintType.value === 'other';
+      if (!descriptionWrapper || !descriptionInput) return;
+
+      descriptionWrapper.style.display = isOther ? 'block' : 'none';
+      descriptionInput.required = isOther;
+      if (!isOther) {
+        descriptionInput.value = '';
+      }
+    }
+
+    if (complaintType) {
+      complaintType.addEventListener('change', toggleDescription);
+      toggleDescription();
+    }
+  })();
+</script>
+{% endblock %}

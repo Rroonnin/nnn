@@ -1,0 +1,238 @@
+{% extends "layouts/base.html" %}
+{% load user_tags static %}
+
+{% block title %}Detail Pengaduan Publik{% endblock title %}
+
+{% block content %}
+<div class="content-wrapper">
+  <section class="content-header">
+    <div class="container-fluid">
+      <div class="row mb-2">
+        <div class="col-sm-8">
+          <h1>Detail Pengaduan Publik</h1>
+        </div>
+        <div class="col-sm-4 text-sm-right">
+          <a href="{% url 'unverified_complaint_list' %}" class="btn btn-secondary">Kembali ke Daftar</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="content">
+    <div class="container-fluid">
+      <div class="row">
+        <div class="col-lg-8">
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Informasi Pengaduan</h3>
+            </div>
+            <div class="card-body">
+              <dl class="row mb-0">
+                <dt class="col-sm-4">Kode Tiket</dt>
+                <dd class="col-sm-8">{{ obj.ticket_code }}</dd>
+
+                <dt class="col-sm-4">Status</dt>
+                <dd class="col-sm-8">{{ obj.get_status_display }}</dd>
+
+                <dt class="col-sm-4">Nama Pelapor</dt>
+                <dd class="col-sm-8">{{ obj.complainant_name }}</dd>
+
+                <dt class="col-sm-4">Nomor HP</dt>
+                <dd class="col-sm-8">{{ obj.complainant_phone|default:'-' }}</dd>
+
+                <dt class="col-sm-4">Dinas Asal</dt>
+                <dd class="col-sm-8">{{ obj.location }}</dd>
+
+                <dt class="col-sm-4">Jenis Pengaduan</dt>
+                <dd class="col-sm-8">{{ obj.get_complaint_type_display }}</dd>
+
+                <dt class="col-sm-4">Deskripsi</dt>
+                <dd class="col-sm-8">{{ obj.description|default:'-' }}</dd>
+
+                <dt class="col-sm-4">Lampiran</dt>
+                <dd class="col-sm-8">
+                  {% if obj.attachment %}
+                  <a href="{{ obj.attachment.url }}" target="_blank" class="btn btn-sm btn-info">Lihat Lampiran</a>
+                  {% else %}
+                  -
+                  {% endif %}
+                </dd>
+
+                <dt class="col-sm-4">Catatan Verifikasi</dt>
+                <dd class="col-sm-8">{{ obj.verification_note|default:'-' }}</dd>
+
+                <dt class="col-sm-4">Alasan Penolakan</dt>
+                <dd class="col-sm-8">{{ obj.rejection_reason|default:'-' }}</dd>
+
+                <dt class="col-sm-4">Diverifikasi Oleh</dt>
+                <dd class="col-sm-8">
+                  {% if obj.verified_by %}
+                    {{ obj.verified_by.get_full_name|default:obj.verified_by.username }}
+                  {% else %}
+                    -
+                  {% endif %}
+                </dd>
+
+                <dt class="col-sm-4">Waktu Verifikasi</dt>
+                <dd class="col-sm-8">{{ obj.verified_at|date:'d M Y H:i'|default:'-' }}</dd>
+
+                {% if obj.converted_complaint %}
+                <dt class="col-sm-4">Complaint Hasil Konversi</dt>
+                <dd class="col-sm-8">
+                  <a href="{% url 'complaint_detail' obj.converted_complaint.id %}" class="btn btn-sm btn-success">Lihat Complaint</a>
+                </dd>
+                {% endif %}
+              </dl>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-4">
+          <div class="card card-outline card-primary">
+            <div class="card-header">
+              <h3 class="card-title">Aksi</h3>
+            </div>
+            <div class="card-body">
+              {% if obj.status == 'submitted' %}
+              <form action="{% url 'unverified_complaint_verify' obj.id %}" method="post" class="mb-3">
+                {% csrf_token %}
+                <div class="form-group">
+                  <label>Catatan Verifikasi (opsional)</label>
+                  <textarea class="form-control" name="verification_note" rows="2"></textarea>
+                </div>
+                <button type="submit" class="btn btn-info btn-block">Verifikasi</button>
+              </form>
+
+              {% if request.user|has_group:"Admin Role" or request.user|has_group:"Technician Role" %}
+              <form action="{% url 'unverified_complaint_reject' obj.id %}" method="post" class="mb-3">
+                {% csrf_token %}
+                <div class="form-group">
+                  <label>Alasan Penolakan (wajib)</label>
+                  <textarea class="form-control" name="rejection_reason" rows="3" required></textarea>
+                </div>
+                <div class="form-group">
+                  <label>Catatan Tambahan (opsional)</label>
+                  <textarea class="form-control" name="verification_note" rows="2"></textarea>
+                </div>
+                <button type="submit" class="btn btn-danger btn-block">Tolak</button>
+              </form>
+              {% endif %}
+              {% elif obj.status == 'verified' %}
+              {% if request.user|has_group:"Admin Role" %}
+              <form action="{% url 'unverified_complaint_convert' obj.id %}" method="post" id="admin-convert-form">
+                {% csrf_token %}
+                <div class="form-group">
+                  <label>User Pelapor (akun sistem)</label>
+                  <select name="complaint_user" id="id_complaint_user" class="form-control" required>
+                    <option value="">Cari user pelapor...</option>
+                    {% for u in reporter_users %}
+                    <option value="{{ u.id }}">{{ u.username }} - {{ u.get_full_name|default:u.username }}</option>
+                    {% endfor %}
+                  </select>
+                  <small class="text-muted">Akun user yang akan tercatat sebagai pelapor complaint resmi.</small>
+                </div>
+                <div class="form-group">
+                  <label>Teknisi Penanggung Jawab (PJ)</label>
+                  <select name="technician" id="id_convert_pj" class="form-control" required>
+                    <option value="">Pilih PJ</option>
+                    {% for technician in technicians %}
+                    <option value="{{ technician.id }}">{{ technician.get_full_name|default:technician.username }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>Teknisi yang Menangani (bisa lebih dari 1)</label>
+                  <select name="technicians" id="id_convert_team" class="form-control" multiple required>
+                    {% for technician in technicians %}
+                    <option value="{{ technician.id }}">{{ technician.get_full_name|default:technician.username }}</option>
+                    {% endfor %}
+                  </select>
+                  <small class="text-muted">Jika PJ belum dipilih di daftar ini, sistem akan menambahkannya otomatis.</small>
+                </div>
+                <button type="submit" class="btn btn-success btn-block">Konversi dan Buat Penugasan</button>
+              </form>
+              {% elif request.user|has_group:"Technician Role" %}
+              <form action="{% url 'unverified_complaint_convert' obj.id %}" method="post">
+                {% csrf_token %}
+                <div class="form-group">
+                  <label>User Pelapor (akun sistem)</label>
+                  <select name="complaint_user" id="id_complaint_user_tech" class="form-control" required>
+                    <option value="">Cari user pelapor...</option>
+                    {% for u in reporter_users %}
+                    <option value="{{ u.id }}">{{ u.username }} - {{ u.get_full_name|default:u.username }}</option>
+                    {% endfor %}
+                  </select>
+                  <small class="text-muted">Akun user yang akan tercatat sebagai pelapor complaint resmi.</small>
+                </div>
+                <button type="submit" class="btn btn-success btn-block">Ambil dan Konversi untuk Saya</button>
+                <small class="text-muted d-block mt-2">Anda akan menjadi teknisi penanggung jawab untuk penugasan ini.</small>
+              </form>
+              {% else %}
+              <div class="alert alert-warning mb-0">Hanya Admin atau Teknisi yang dapat melakukan konversi.</div>
+              {% endif %}
+              {% elif obj.status == 'rejected' %}
+              <div class="alert alert-danger mb-0">Pengaduan ini sudah ditolak dan tidak dapat dikonversi.</div>
+              {% elif obj.status == 'converted' %}
+              <div class="alert alert-success mb-0">Pengaduan ini sudah dikonversi ke complaint resmi.</div>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block extrastyle %}
+<link rel="stylesheet" href="{% static 'plugins/select2/css/select2.min.css' %}">
+<link rel="stylesheet" href="{% static 'plugins/select2-bootstrap4-theme/select2-bootstrap4.min.css' %}">
+<style>
+  .select2-container { width: 100% !important; }
+</style>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{% static 'plugins/select2/js/select2.full.min.js' %}"></script>
+<script>
+  $(document).ready(function () {
+    var $pj = $('#id_convert_pj');
+    var $team = $('#id_convert_team');
+
+    // Select2 for reporter user selects
+    $('#id_complaint_user, #id_complaint_user_tech').select2({
+      theme: 'bootstrap4',
+      placeholder: 'Cari user pelapor...',
+      allowClear: true,
+      width: '100%'
+    });
+
+    if (!$pj.length || !$team.length) return;
+
+    $pj.select2({
+      theme: 'bootstrap4',
+      placeholder: 'Cari dan pilih PJ...',
+      allowClear: true,
+      width: '100%'
+    });
+
+    $team.select2({
+      theme: 'bootstrap4',
+      placeholder: 'Cari dan pilih anggota tim...',
+      allowClear: true,
+      width: '100%'
+    });
+
+    $pj.on('change', function () {
+      var pjVal = $(this).val();
+      if (!pjVal) return;
+
+      var selected = $team.val() || [];
+      if (selected.indexOf(pjVal) === -1) {
+        selected.push(pjVal);
+        $team.val(selected).trigger('change');
+      }
+    });
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,148 @@
+{% load static %}
+<div class="card card-light">
+    <div class="card-header">
+        <h4>Pemberitahuan Aktif</h4>
+    </div>
+    <div class="card-body">
+        <style>
+            .dashboard-broadcast-list .alert {
+                border-width: 2px;
+                border-radius: 1rem;
+                background: #f8fafc;
+            }
+
+            .dashboard-broadcast-list .broadcast-item {
+                border-color: #d6dde8;
+                background: #fbfcfe;
+            }
+
+            .dashboard-broadcast-list .broadcast-item--notice {
+                background: #fffaf0;
+                border-color: #f2c66d;
+            }
+
+            .dashboard-broadcast-list .broadcast-item--info {
+                background: #f3f8ff;
+                border-color: #9ec5fe;
+            }
+
+            .dashboard-broadcast-list .broadcast-item--urgent {
+                background: #fff5f5;
+                border-color: #f1aeb5;
+            }
+
+            .dashboard-broadcast-list .broadcast-title {
+                font-size: 1.45rem;
+                font-weight: 700;
+                color: #0f2340;
+            }
+
+            .dashboard-broadcast-list .broadcast-icon {
+                width: 30px;
+                text-align: center;
+                color: #5f6b7a;
+            }
+
+            .dashboard-broadcast-list .broadcast-item--notice .broadcast-icon {
+                color: #b7791f;
+            }
+
+            .dashboard-broadcast-list .broadcast-item--info .broadcast-icon {
+                color: #315d95;
+            }
+
+            .dashboard-broadcast-list .broadcast-item--urgent .broadcast-icon {
+                color: #9b2c2c;
+            }
+
+            .dashboard-broadcast-list .broadcast-meta {
+                color: #5f6b7a;
+                font-size: 0.95rem;
+            }
+
+            .dashboard-broadcast-list .broadcast-description {
+                font-size: 1.05rem;
+                color: #3c4b62;
+            }
+
+            .dashboard-broadcast-list .badge {
+                font-size: 0.95rem;
+                font-weight: 700;
+                border-radius: 999px;
+                padding: 0.35rem 0.8rem;
+                border: 1px solid transparent;
+            }
+
+            .dashboard-broadcast-list .broadcast-actions .btn {
+                background: #ffffff;
+                color: #1f2d3d;
+                border: 1px solid #c7d2df;
+                font-weight: 600;
+            }
+
+            .dashboard-broadcast-list .broadcast-actions .btn:hover {
+                background: #eef3f8;
+                color: #0f2340;
+                border-color: #9fb2c8;
+            }
+
+            .dashboard-broadcast-list .broadcast-actions .btn:focus {
+                box-shadow: 0 0 0 0.2rem rgba(82, 111, 143, 0.2);
+            }
+
+            .dashboard-broadcast-list .broadcast-badge--safe {
+                background: #eaf8ef;
+                border-color: #b7e4c7;
+                color: #1b5e3b;
+            }
+
+            .dashboard-broadcast-list .broadcast-badge--warning {
+                background: #fff6e6;
+                border-color: #f7d8a4;
+                color: #8a5b00;
+            }
+
+            .dashboard-broadcast-list .broadcast-badge--urgent {
+                background: #ffecec;
+                border-color: #f4b6be;
+                color: #9b1c31;
+            }
+        </style>
+
+        {% if broadcasts %}
+        <div class="dashboard-broadcast-list">
+            {% for broadcast in broadcasts %}
+            <div class="alert mb-3 broadcast-item {% if forloop.counter0|divisibleby:3 %}broadcast-item--notice{% elif forloop.counter|divisibleby:2 %}broadcast-item--info{% else %}broadcast-item--urgent{% endif %}">
+                <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between mb-2">
+                    <div class="d-flex align-items-center">
+                        <i class="fas {% if forloop.counter0|divisibleby:3 %}fa-bolt{% elif forloop.counter|divisibleby:2 %}fa-bullhorn{% else %}fa-exclamation-triangle{% endif %} mr-3 broadcast-icon"></i>
+                        <a class="broadcast-title mb-0 text-decoration-none" href="{% url 'broadcast_detail' broadcast.id %}">{{ broadcast.title }}</a>
+                        {% if broadcast.remaining_days > 0 %}
+                        <span class="badge ml-3 {% if broadcast.remaining_days <= 1 %}broadcast-badge--urgent{% elif broadcast.remaining_days <= 3 %}broadcast-badge--warning{% else %}broadcast-badge--safe{% endif %}">
+                            {{ broadcast.remaining_days }} hari lagi
+                        </span>
+                        {% endif %}
+                    </div>
+
+                    <div class="mt-2 mt-md-0 broadcast-actions">
+                        {% if broadcast.attachment %}
+                        <a href="{{ broadcast.attachment.url }}" target="_blank" rel="noopener" class="btn btn-sm">
+                            <i class="fas fa-image mr-1"></i>Preview
+                        </a>
+                        {% endif %}
+                        <a href="{% url 'broadcast_detail' broadcast.id %}" class="btn btn-sm ml-1">
+                            Detail
+                        </a>
+                    </div>
+                </div>
+
+                <p class="mb-2 broadcast-description">{{ broadcast.description|truncatechars:170 }}</p>
+                <div class="broadcast-meta">Dipublikasikan {{ broadcast.created_at|timesince }} yang lalu</div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="alert alert-light mb-0">Tidak ada pemberitahuan aktif.</div>
+        {% endif %}
+    </div>
+</div>

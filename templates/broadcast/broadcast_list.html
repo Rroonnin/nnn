@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% load user_tags %}
+
+{% block title %}Daftar Pemberitahuan{% endblock %}
+
+{% block content %}
+
+{% if broadcasts %}
+<h2>Semua Pemberitahuan</h2>
+<table class="table table-bordered mt-3">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Judul</th>
+            <th>Durasi</th>
+            <th>Status</th>
+            <th>Tanggal Dibuat</th>
+            <th>Aksi</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for a in broadcasts %}
+        <tr>
+            <td>{{ b.id }}</td>
+            <td>{{ b.title }}</td>
+            <td>{{ b.day_active }} Hari</td>
+            <td>
+                {% if b.status == 'active' %}
+                <span class="badge bg-warning text-dark">{{ b.get_status_display }}</span>
+                {% else %}
+                <span class="badge bg-success">{{ b.get_status_display }}</span>
+                {% endif %}
+            </td>
+            <td>
+                {% if b.source_type == 'complaint' %}
+                {{ b.complaint.user.first_name }} {{ b.complaint.user.last_name }}
+                {% else %}
+                -
+                {% endif %}
+            </td>
+            <td>{{ b.technician.username }}</td>
+            <td>
+                {% if b.status == 'waiting' %}
+                <span class="badge bg-warning text-dark">{{ b.get_status_display }}</span>
+                {% elif b.status == 'success' %}
+                <span class="badge bg-success">{{ b.get_status_display }}</span>
+                {% endif %}
+            </td>
+            <td>{{ b.created_at|date:"d M Y H:i" }}</td>
+            <td>
+                <a href="{% url 'assignment_detail' b.id %}">Detail</a>
+
+                {% if request.user|has_group:"Admin Role" %}
+                | <a href="{% url 'assignment_update' b.id %}">Edit</a>
+                | <a href="{% url 'assignment_remove' b.id %}">Delete</a>
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p>Belum ada pemberitahuan yang dibuat.</p>
+{% endif %}
+
+{% endblock %}

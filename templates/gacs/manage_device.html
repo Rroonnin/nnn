@@ -1,0 +1,207 @@
+{% extends 'layouts/base.html' %}
+{% load static %}
+
+{% block title %} Manage Device - Genie ACS {% endblock title %}
+{% block bodyclass %} hold-transition sidebar-mini {% endblock bodyclass %}
+
+{% block content %}
+<div class="content-wrapper">
+    <section class="content-header">
+        <div class="container-fluid">
+            <div class="row mb-2">
+                <div class="col-sm-6">
+                    <h1>Manage Device: {{ point.name }}</h1>
+                </div>
+                <div class="col-sm-6">
+                    <ol class="breadcrumb float-sm-right">
+                        <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Home</a></li>
+                        <li class="breadcrumb-item"><a href="{% url 'gacs-dashboard' %}">Genie ACS Dashboard</a></li>
+                        <li class="breadcrumb-item active">Manage Device</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="content">
+        <div class="container-fluid">
+            <div class="card">
+                <div class="card-header">
+                    <a href="{% url 'gacs-dashboard' %}" class="btn btn-default btn-sm">Kembali ke Dashboard</a>
+                </div>
+                <div class="card-body">
+                    {% if messages %}
+                        <div class="mb-3">
+                            {% for message in messages %}
+                                <div class="alert alert-{% if message.tags == 'error' %}danger{% elif message.tags == 'warning' %}warning{% elif message.tags == 'success' %}success{% else %}info{% endif %} mb-2">
+                                    {{ message }}
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+
+                    <ul class="nav nav-tabs" id="manageDeviceTab" role="tablist">
+                        <li class="nav-item">
+                            <a class="nav-link {% if active_tab != 'manage' %}active{% endif %}" id="device-info-tab" data-toggle="tab" data-bs-toggle="tab" href="#device-info" role="tab" aria-controls="device-info" aria-selected="{% if active_tab != 'manage' %}true{% else %}false{% endif %}">
+                                Info Device
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if active_tab == 'manage' %}active{% endif %}" id="device-manage-tab" data-toggle="tab" data-bs-toggle="tab" href="#device-manage" role="tab" aria-controls="device-manage" aria-selected="{% if active_tab == 'manage' %}true{% else %}false{% endif %}">
+                                Manage SSID/Password
+                            </a>
+                        </li>
+                    </ul>
+
+                    <div class="tab-content pt-3" id="manageDeviceTabContent">
+                        <div class="tab-pane fade {% if active_tab != 'manage' %}show active{% endif %}" id="device-info" role="tabpanel" aria-labelledby="device-info-tab">
+                            {% if point.monitoring_method == 'tr069' %}
+                                <form method="post" class="mb-3">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="fetch_virtual_data">
+                                    <div class="form-row align-items-end">
+                                        <div class="col-sm-3">
+                                            <label for="fetch_wlan_index">WLAN Index</label>
+                                            <input type="number" min="1" class="form-control" id="fetch_wlan_index" name="wlan_index" value="{{ request.POST.wlan_index|default:'1' }}">
+                                        </div>
+                                        <div class="col-sm-9">
+                                            <button type="submit" class="btn btn-info">Fetch SSID, RX Power, WAN IP</button>
+                                        </div>
+                                    </div>
+                                </form>
+                            {% endif %}
+
+                            <table class="table table-bordered mb-0">
+                                <tr>
+                                    <th style="width: 260px;">Nama Device</th>
+                                    <td>{{ point.name }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Provider</th>
+                                    <td>{{ point.provider|default:"-" }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Tipe Point</th>
+                                    <td>{{ point.get_point_type_display }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Metode Monitoring</th>
+                                    <td>{{ point.get_monitoring_method_display }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Status</th>
+                                    <td>{{ point.get_status_display }}</td>
+                                </tr>
+                                <tr>
+                                    <th>IP Device</th>
+                                    <td>{{ point.device_ip|default:"-" }}</td>
+                                </tr>
+                                <tr>
+                                    <th>GenieACS Device ID</th>
+                                    <td>{{ point.genieacs_device_id|default:"-" }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Last Seen</th>
+                                    <td>{{ point.last_seen|date:"d M Y H:i"|default:"-" }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Uptime</th>
+                                    <td>{{ point.uptime_human|default:"-" }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Software Version</th>
+                                    <td>{{ point.software_version|default:"-" }}</td>
+                                </tr>
+                                <tr>
+                                    <th>WAN IP</th>
+                                    <td>{{ point.wan_ip|default:"-" }}</td>
+                                </tr>
+                                <tr>
+                                    <th>RX Power</th>
+                                    <td>
+                                        {% if point.rx_power %}
+                                            {{ point.rx_power }} dBm
+                                        {% else %}
+                                            -
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>SSID WiFi Saat Ini</th>
+                                    <td>{{ point.ssid|default:"-" }}</td>
+                                </tr>
+                            </table>
+                        </div>
+
+                        <div class="tab-pane fade {% if active_tab == 'manage' %}show active{% endif %}" id="device-manage" role="tabpanel" aria-labelledby="device-manage-tab">
+                            {% if point.monitoring_method == 'tr069' %}
+                                <form method="post" id="manage-ssid-form">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="update_wifi">
+                                    <div class="form-group">
+                                        <label for="wlan_index">WLAN Index</label>
+                                        <input type="number" min="1" class="form-control" id="wlan_index" name="wlan_index" value="{{ request.POST.wlan_index|default:'1' }}">
+                                        <small class="form-text text-muted">Default 1 (contoh SSID utama).</small>
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label for="ssid">SSID Baru</label>
+                                        <input type="text" class="form-control" id="ssid" name="ssid" placeholder="{% if point.ssid %}Saat ini: {{ point.ssid }}{% else %}Masukkan SSID baru{% endif %}" value="{{ request.POST.ssid|default:'' }}">
+                                        {% if point.ssid %}<small class="form-text text-muted">SSID saat ini: <strong>{{ point.ssid }}</strong></small>{% endif %}
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label for="password">Password Baru</label>
+                                        <input type="password" class="form-control" id="password" name="password" placeholder="Masukkan password baru" value="{{ request.POST.password|default:'' }}">
+                                        <small class="form-text text-muted">Isi minimal salah satu: SSID atau Password.</small>
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label for="confirm_password">Konfirmasi Password</label>
+                                        <input type="password" class="form-control" id="confirm_password" name="confirm_password" placeholder="Ulangi password baru" value="{{ request.POST.confirm_password|default:'' }}">
+                                    </div>
+
+                                    <button type="submit" class="btn btn-primary">Kirim Perubahan</button>
+                                </form>
+                            {% else %}
+                                <div class="alert alert-warning mb-0">
+                                    Device ini tidak memakai TR-069.
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock content %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var form = document.getElementById('manage-ssid-form');
+    if (!form) {
+        return;
+    }
+
+    form.addEventListener('submit', function (event) {
+        event.preventDefault();
+
+        Swal.fire({
+            title: 'Konfirmasi Perubahan',
+            text: 'Yakin ingin mengirim perubahan SSID/Password ke device ini?',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Ya, kirim perubahan',
+            cancelButtonText: 'Batal',
+            reverseButtons: true,
+        }).then(function (result) {
+            if (result.isConfirmed) {
+                form.submit();
+            }
+        });
+    });
+});
+</script>
+{% endblock extra_scripts %}

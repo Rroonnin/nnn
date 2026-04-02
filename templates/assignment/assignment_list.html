@@ -1,0 +1,107 @@
+{% extends 'base.html' %}
+{% load user_tags %}
+
+{% block title %}Daftar Penugasan{% endblock %}
+
+{% block content %}
+
+<h2>Daftar Penugasan Saya</h2>
+{% if my_assignments %}
+<table class="table table-bordered mt-3">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Jenis</th>
+            <th>Lokasi</th>
+            <th>Status</th>
+            <th>Tanggal</th>
+            <th>Aksi</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for a in my_assignments %}
+        <tr>
+            <td>{{ a.id }}</td>
+            <td>{{ a.get_source_type_display }}</td>
+            <td>
+                {% if a.source_type == 'complaint' %}
+                {{ a.complaint.first_name }} {{ a.complaint.last_name }}
+                {% else %}
+                -
+                {% endif %}
+            </td>
+            <td>
+                {% if a.status == 'waiting' %}
+                <span class="badge bg-warning text-dark">{{ a.get_status_display }}</span>
+                {% elif a.status == 'success' %}
+                <span class="badge bg-success">{{ a.get_status_display }}</span>
+                {% endif %}
+            </td>
+            <td>{{ a.created_at|date:"d M Y H:i" }}</td>
+            <td>
+                <a href="{% url 'assignment_detail' a.id %}">Detail</a>
+
+                {% if request.user|has_group:"Admin Role" %}
+                | <a href="{% url 'assignment_update' a.id %}">Edit</a>
+                | <a href="{% url 'assignment_remove' a.id %}">Delete</a>
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p class="mt-3">Belum ada penugasan yang diberikan.</p>
+{% endif %}
+
+{% if assignments is not None %}
+<hr>
+<h2>Semua Penugasan</h2>
+<table class="table table-bordered mt-3">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Jenis</th>
+            <th>Lokasi</th>
+            <th>Penanggung Jawab</th>
+            <th>Status</th>
+            <th>Tanggal</th>
+            <th>Aksi</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for a in assignments %}
+        <tr>
+            <td>{{ a.id }}</td>
+            <td>{{ a.get_source_type_display }}</td>
+            <td>
+                {% if a.source_type == 'complaint' %}
+                {{ a.complaint.user.first_name }} {{ a.complaint.user.last_name }}
+                {% else %}
+                -
+                {% endif %}
+            </td>
+            <td>{{ a.get_technician_names }}</td>
+            <td>
+                {% if a.status == 'waiting' %}
+                <span class="badge bg-warning text-dark">{{ a.get_status_display }}</span>
+                {% elif a.status == 'success' %}
+                <span class="badge bg-success">{{ a.get_status_display }}</span>
+                {% endif %}
+            </td>
+            <td>{{ a.created_at|date:"d M Y H:i" }}</td>
+            <td>
+                <a href="{% url 'assignment_detail' a.id %}">Detail</a>
+
+                {% if request.user|has_group:"Admin Role" %}
+                | <a href="{% url 'assignment_update' a.id %}">Edit</a>
+                | <a href="{% url 'assignment_remove' a.id %}">Delete</a>
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endif %}
+
+{% endblock %}

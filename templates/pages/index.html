@@ -1,0 +1,184 @@
+{% extends 'layouts/base.html' %}
+{% load static %}
+
+{% block title %} Dashboard {% endblock title %}
+
+{% block extrastyle %}
+
+<!-- Ionicons -->
+<link rel="stylesheet" href="https://code.ionicframework.com/ionicons/2.0.1/css/ionicons.min.css">
+<!-- Tempusdominus Bootstrap 4 -->
+<link rel="stylesheet" href="{% static 'plugins/tempusdominus-bootstrap-4/css/tempusdominus-bootstrap-4.min.css' %}">
+<!-- iCheck -->
+<link rel="stylesheet" href="{% static 'plugins/icheck-bootstrap/icheck-bootstrap.min.css' %}">
+<!-- JQVMap -->
+<link rel="stylesheet" href="{% static 'plugins/jqvmap/jqvmap.min.css' %}">
+<!-- Daterange picker -->
+<link rel="stylesheet" href="{% static 'plugins/daterangepicker/daterangepicker.css' %}">
+<!-- summernote -->
+<link rel="stylesheet" href="{% static 'plugins/summernote/summernote-bs4.min.css' %}">
+
+<style>
+  .overlay-bg {
+    background: rgba(255, 255, 255, 0.6);
+    backdrop-filter: blur(2px);
+  }
+
+  .card-img-container {
+    height: 200px;
+    /* batas tinggi image */
+    overflow: hidden;
+    /* potong yang lewat */
+    position: relative;
+  }
+
+  .card-img-container img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    /* kunci agar tidak penyet */
+  }
+
+  @media (min-width: 992px) {
+    .card-img-container {
+      height: 220px;
+    }
+  }
+</style>
+
+{% endblock extrastyle %}
+
+{% block bodyclass %} hold-transition sidebar-mini layout-fixed {% endblock bodyclass %}
+
+{% block content %}
+<!-- Content Wrapper. Contains page content -->
+<div class="content-wrapper">
+  <!-- Content Header (Page header) -->
+  <div class="content-header">
+    <div class="container-fluid">
+      <div class="row mb-2">
+        <div class="col-sm-6">
+          <h1 class="m-0">Dashboard</h1>
+        </div><!-- /.col -->
+        <div class="col-sm-6">
+          <ol class="breadcrumb float-sm-right">
+            <li class="breadcrumb-item"><a href="#">Home</a></li>
+            <li class="breadcrumb-item active">Dashboard</li>
+          </ol>
+        </div><!-- /.col -->
+      </div><!-- /.row -->
+    </div><!-- /.container-fluid -->
+  </div>
+  <!-- /.content-header -->
+
+  <!-- Main content -->
+  <section class="content">
+    <div class="container-fluid">
+      <!-- Stat Box -->
+      {% if request.user.is_authenticated %}
+      <div class="row">
+        {% include 'pages/dashboard-components/stat-box.html' %}
+        <!-- ./col -->
+      </div>
+      {% endif %}
+      <!-- /.row -->
+      
+      <!-- Jam Digital -->
+      {% include 'pages/dashboard-components/digital-clock.html' %}
+
+      <!-- Berita Terkini -->
+      {% include 'pages/dashboard-components/dashboard-broadcast.html' %}
+      <!-- ./col -->
+      <!-- /.row -->
+      {% if grafana_enabled and grafana_src_url %}
+       <div class="mb-3" style="width: 100%; height: 650px;">
+        <iframe src="{{ grafana_src_url }}" width="100%"
+            height="100%" frameborder="0" allowfullscreen>
+        </iframe>
+      </div>
+      {% else %}
+      <div class="alert alert-light mb-3">Grafana sedang dinonaktifkan melalui konfigurasi.</div>
+      {% endif %}
+
+      <!-- /.row (main row) -->
+    </div><!-- /.container-fluid -->
+  </section>
+  <!-- /.content -->
+</div>
+{% endblock content %}
+
+{% block extra_scripts %}
+
+<!-- jQuery UI 1.11.4 -->
+<script src="{% static 'plugins/jquery-ui/jquery-ui.min.js' %}"></script>
+<!-- Resolve conflict in jQuery UI tooltip with Bootstrap tooltip -->
+<script>
+  $.widget.bridge('uibutton', $.ui.button)
+</script>
+
+<!-- ChartJS -->
+<script src="{% static 'plugins/chart.js/Chart.min.js' %}"></script>
+<!-- Sparkline -->
+<script src="{% static 'plugins/sparklines/sparkline.js' %}"></script>
+<!-- JQVMap -->
+<script src="{% static 'plugins/jqvmap/jquery.vmap.min.js' %}"></script>
+<script src="{% static 'plugins/jqvmap/maps/jquery.vmap.usa.js' %}"></script>
+<!-- jQuery Knob Chart -->
+<script src="{% static 'plugins/jquery-knob/jquery.knob.min.js' %}"></script>
+<!-- daterangepicker -->
+<script src="{% static 'plugins/moment/moment.min.js' %}"></script>
+<script src="{% static 'plugins/daterangepicker/daterangepicker.js' %}"></script>
+<!-- Tempusdominus Bootstrap 4 -->
+<script src="{% static 'plugins/tempusdominus-bootstrap-4/js/tempusdominus-bootstrap-4.min.js' %}"></script>
+<!-- Summernote -->
+<script src="{% static 'plugins/summernote/summernote-bs4.min.js' %}"></script>
+<!-- overlayScrollbars -->
+<script src="{% static 'plugins/overlayScrollbars/js/jquery.overlayScrollbars.min.js' %}"></script>
+<!-- AdminLTE dashboard demo (This is only for demo purposes) -->
+<script src="{% static 'dist/js/pages/dashboard.js' %}"></script>
+
+<script>
+  async function loadBandwidth() {
+    try {
+      const res = await fetch("/grafana/api/fetch-bandwidth?host=MIKROTIK%20DC%20DIST&interface=Vlan.2006-PTP-BGP&direction=rx");
+      const data = await res.json();
+
+      document.getElementById("bw").innerText = data.value;
+      // document.getElementById("bw-time").innerText = 'Pukul ' + data.timestamp;
+
+    } catch (err) {
+      document.getElementById("bw").innerText = "Error";
+      console.error(err);
+    }
+  }
+  {% if grafana_enabled %}
+  // first run
+  loadBandwidth();
+  {% else %}
+  const bw = document.getElementById("bw");
+  if (bw) bw.innerText = "Maintenance";
+  {% endif %}
+
+  // auto-refresh
+  // setInterval(loadBandwidth, 5000);
+</script>
+
+<script>
+  function updateClock() {
+    const now = new Date();
+
+    const time = now.toLocaleTimeString("id-ID", {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit"
+    });
+
+    const el = document.getElementById("dashboard-clock");
+    if (el) el.innerText = time;
+  }
+
+  setInterval(updateClock, 1000);
+  updateClock();
+</script>
+
+{% endblock extra_scripts %}

@@ -1,0 +1,26 @@
+{% load static %}
+
+
+<!-- sweetalert2 -->
+<script src="{% static 'assets/js/sweetalert2/sweetalert2.all.min.js' %}"></script>
+
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""></script>
+
+<!-- Leaflet Search JS -->
+<script src="https://unpkg.com/leaflet-search/dist/leaflet-search.min.js"></script>
+
+<!-- confirm delete with sweetalert2 -->
+<script src="{% static 'assets/js/confirm_delete.js' %}"></script>
+
+<!-- confirm custom with sweetalert2 -->
+<script src="{% static 'assets/js/sweetalert_confirm_custom.js' %}"></script>
+
+<script>
+function showImageModal(src) {
+    document.getElementById("modalImage").src = src;
+    $('#imageModal').modal('show');
+}
+</script>

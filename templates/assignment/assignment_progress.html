@@ -1,0 +1,87 @@
+{% extends "layouts/base.html" %}
+{% load static get_attribute %}
+{% load lookup_tags user_tags detail_tags %}
+
+{% block title %} {% if page_title %} {{page_title}} {% else %} Detail {% endif %} {% endblock title %}
+
+{% block extrastyle %}
+<style>
+
+</style>
+{% endblock extrastyle %}
+
+{% block content %}
+<div class="content-wrapper">
+  <!-- Content Header (Page header) -->
+  <section class="content-header">
+    <div class="container-fluid">
+      <div class="row mb-2">
+        <div class="col-sm-6">
+          <h1>Detail {{ name }}</h1>
+        </div>
+        <div class="col-sm-6">
+          <ol class="breadcrumb float-sm-right">
+            <li class="breadcrumb-item"><a href="/">Home</a></li>
+            <li class="breadcrumb-item active">
+              <a href="{% url list_url %}">{{ name }}</a>
+            </li>
+            <li class="breadcrumb-item active">
+              <a href="{% url detail_url id %}">Detail</a>
+            </li>
+            <li class="breadcrumb-item active">
+              <a href="{% url progress_url id %}">Progress</a>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="content">
+    <div class="container-fluid">
+      <div class="row">
+        <div class="col-md-12">
+          <a href="{% url detail_url id %}" class="btn btn-secondary mb-3">
+            ← Kembali
+          </a>
+          <!-- The time line -->
+          <div class="timeline">
+            <!-- timeline time label -->
+            <div class="time-label">
+              <a href="{% url create_progress_url id %}" class="btn btn-md btn-danger">
+                Tambah
+              </a>
+            </div>
+            <!-- /.timeline-label -->
+            {% for log in logs %}
+            <!-- timeline item -->
+            <div>
+              <i class="fas fa-info bg-blue"></i>
+              <div class="timeline-item">
+                <span class="time"><i class="fas fa-clock"></i> {{ log.created_at|date:"d M Y H:i" }}</span>
+                <h3 class="timeline-header">{{ log.title }}</h3>
+
+                <div class="timeline-body">
+                  {% if log.note %}
+                  <p>{{ log.note }}</p>
+                  {% else %}
+                  <p class="text-muted">Catatan Kosong</p>
+                  {% endif %}
+                  <hr>
+                  <p>Dibuat oleh: {{ log.created_by.get_full_name }}</p>
+                </div>
+              </div>
+            </div>
+            <!-- END timeline item -->
+            {% endfor %}
+            <div>
+              <i class="fas fa-clock bg-gray"></i>
+            </div>
+          </div>
+        </div>
+        <!-- /.col -->
+      </div>
+
+    </div>
+  </section>
+</div>
+{% endblock %}

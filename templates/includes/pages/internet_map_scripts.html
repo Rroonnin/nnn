@@ -1,0 +1,254 @@
+<script>
+    const map = L.map('map').setView([1.678814, 101.460382], 13);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© Diskominfotiksan Dumai'
+    }).addTo(map);
+
+    const style = document.createElement('style');
+    style.innerHTML = `
+        @keyframes flowAnimation {
+            to { stroke-dashoffset: -20; }
+        }
+        .fiber-flow {
+            animation: flowAnimation 0.8s linear infinite;
+        }
+        .fiber-flow-planned {
+            animation: flowAnimation 1.5s linear infinite;
+        }
+        .fiber-flow-down {
+            animation: none;
+        }
+    `;
+    document.head.appendChild(style);
+
+    const layers = {
+        "olt":            L.layerGroup().addTo(map),
+        "odc":            L.layerGroup().addTo(map),
+        "odp":            L.layerGroup().addTo(map),
+        "ont":            L.layerGroup().addTo(map),
+        "starlink":       L.layerGroup().addTo(map),
+        "noc-server":     L.layerGroup().addTo(map),
+        "public-wifi":    L.layerGroup().addTo(map),
+        "wifi-access":    L.layerGroup().addTo(map),
+        "wifi-link":      L.layerGroup().addTo(map),
+        "shelter":        L.layerGroup().addTo(map),
+        "fiber-connection": L.layerGroup().addTo(map),
+    };
+
+    const colorMap = {
+        "olt":         "#E74C3C",
+        "odc":         "#E67E22",
+        "odp":         "#F1C40F",
+        "ont":         "#2E86DE",
+        "starlink":    "#6F42C1",
+        "noc-server":  "#C0392B",
+        "public-wifi": "#27AE60",
+        "wifi-access": "#1ABC9C",
+        "wifi-link":   "#16A085",
+        "shelter":     "#7F8C8D",
+    };
+
+    const fiberStatusColor = {
+        'active':  '#00C853',
+        'planned': '#FFD600',
+        'down':    '#FF1744',
+    };
+
+    const statusBadge = {
+        'online':  '<span style="color:#00C853;font-weight:bold;">● Online</span>',
+        'offline': '<span style="color:#FF1744;font-weight:bold;">● Offline</span>',
+        'unknown': '<span style="color:#95A5A6;font-weight:bold;">● Tidak Diketahui</span>',
+    };
+
+    // Fetch titik internet
+    fetch("{% url 'internet-map-json' %}")
+        .then(res => res.json())
+        .then(data => {
+            data.forEach(p => {
+                // Kalau device offline, tambahkan ring merah di luar marker
+                const isOffline = p.status === 'offline';
+                const isOnline  = p.status === 'online';
+
+                const marker = L.circleMarker([p.latitude, p.longitude], {
+                    title: p.name,
+                    radius: 6,
+                    color: isOffline ? '#FF1744' : (isOnline ? '#00C853' : colorMap[p.point_type] || "#3388ff"),
+                    fillColor: colorMap[p.point_type] || "#3388ff",
+                    fillOpacity: isOffline ? 0.5 : 0.9,
+                    weight: isOffline ? 3 : 2,
+                })
+                .addTo(map)
+                .bindPopup(`
+                    <b>${p.name}</b><br>
+                    Tipe: ${p.point_type_d || '-'}<br>
+                    Provider: ${p.provider || '-'}<br>
+                    ${p.monitoring_method !== 'none' ? `Status: ${statusBadge[p.status] || statusBadge['unknown']}<br>` : ''}
+                    ${p.last_seen ? `Terakhir Online: ${p.last_seen}<br>` : ''}
+                    ${p.uptime_human ? `Uptime: ${p.uptime_human}<br>` : ''}
+                    ${p.software_version ? `Firmware: ${p.software_version}<br>` : ''}
+                    <hr>
+                    ${p.description || '-'}
+                `);
+
+                layers[p.point_type]?.addLayer(marker);
+            });
+
+            // Fetch koneksi fiber
+            return fetch("{% url 'fiber-connection-json' %}");
+        })
+        .then(res => res.json())
+        .then(connections => {
+            // Simpan semua fiber beserta metadata type ujungnya
+            const fiberData = [];
+
+            connections.forEach(c => {
+                let coords = [[c.from.lat, c.from.lng]];
+                if (c.route && c.route.length > 0) {
+                    coords = coords.concat(c.route);
+                }
+                coords.push([c.to.lat, c.to.lng]);
+
+                const line = L.polyline(coords, {
+                    color: fiberStatusColor[c.status] || '#00C853',
+                    weight: 3,
+                    opacity: 0.85,
+                    dashArray: '10,6',
+                    className: c.status === 'planned' ? 'fiber-flow-planned' :
+                               c.status === 'down'    ? 'fiber-flow-down'    : 'fiber-flow',
+                })
+                .bindPopup(`
+                    <b>🔌 ${c.name}</b><br>
+                    Dari: ${c.from_name}<br>
+                    Ke: ${c.to_name}<br>
+                    Status: <b>${c.status_display}</b><br>
+                    ${c.vendor ? 'Vendor: ' + c.vendor + '<br>' : ''}
+                    ${c.description ? '<hr>' + c.description : ''}
+                `);
+
+                fiberData.push({
+                    line: line,
+                    from_type: c.from_type,
+                    to_type: c.to_type,
+                });
+
+                layers['fiber-connection'].addLayer(line);
+            });
+
+            // Track visibility state tiap layer
+            const layerVisible = {};
+            Object.keys(layers).forEach(k => layerVisible[k] = true);
+
+            // Fungsi re-evaluate visibilitas semua fiber
+            function updateFiberVisibility() {
+                fiberData.forEach(f => {
+                    const fromVisible = layerVisible[f.from_type] !== false;
+                    const toVisible   = layerVisible[f.to_type]   !== false;
+                    const show = fromVisible && toVisible && layerVisible['fiber-connection'] !== false;
+
+                    if (show) {
+                        if (!layers['fiber-connection'].hasLayer(f.line)) {
+                            layers['fiber-connection'].addLayer(f.line);
+                        }
+                    } else {
+                        if (layers['fiber-connection'].hasLayer(f.line)) {
+                            layers['fiber-connection'].removeLayer(f.line);
+                        }
+                    }
+                });
+            }
+
+            // Toggle Legend
+            const overlayMaps = {
+                [legendLabel(colorMap["olt"],         "OLT")]:             layers["olt"],
+                [legendLabel(colorMap["odc"],         "ODC")]:             layers["odc"],
+                [legendLabel(colorMap["odp"],         "ODP")]:             layers["odp"],
+                [legendLabel(colorMap["ont"],         "ONT / Pelanggan")]: layers["ont"],
+                [legendLabel(colorMap["starlink"],    "Starlink")]:        layers["starlink"],
+                [legendLabel(colorMap["noc-server"],  "NOC & Server")]:    layers["noc-server"],
+                [legendLabel(colorMap["public-wifi"], "WiFi Public")]:     layers["public-wifi"],
+                [legendLabel(colorMap["wifi-access"], "WiFi Akses")]:      layers["wifi-access"],
+                [legendLabel(colorMap["wifi-link"],   "Link WiFi")]:       layers["wifi-link"],
+                [legendLabel(colorMap["shelter"],     "Shelter")]:         layers["shelter"],
+                [legendLabelLine("#00C853",           "Koneksi Fiber")]:   layers["fiber-connection"],
+            };
+
+            L.control.layers(null, overlayMaps, {
+                collapsed: false
+            }).addTo(map);
+
+            // Intercept event overlay hide/show dari Leaflet control
+            map.on('overlayremove', function (e) {
+                const type = Object.keys(layers).find(k => layers[k] === e.layer);
+                if (type) {
+                    layerVisible[type] = false;
+                    updateFiberVisibility();
+                }
+            });
+
+            map.on('overlayadd', function (e) {
+                const type = Object.keys(layers).find(k => layers[k] === e.layer);
+                if (type) {
+                    layerVisible[type] = true;
+                    updateFiberVisibility();
+                }
+            });
+
+            // Search — semua layer point kecuali fiber
+            const searchLayer = L.layerGroup([
+                layers["olt"],
+                layers["odc"],
+                layers["odp"],
+                layers["ont"],
+                layers["starlink"],
+                layers["noc-server"],
+                layers["public-wifi"],
+                layers["wifi-access"],
+                layers["wifi-link"],
+                layers["shelter"],
+            ]);
+
+            const searchControl = new L.Control.Search({
+                layer: searchLayer,
+                initial: false,
+                zoom: 16,
+                marker: false,
+                textPlaceholder: 'Cari nama titik...',
+            });
+
+            map.addControl(searchControl);
+
+            searchControl.on('search:locationfound', function (e) {
+                if (e.layer._popup) {
+                    e.layer.openPopup();
+                }
+            });
+        });
+
+    function legendLabel(color, text) {
+        return `
+            <span style="
+                display:inline-block;
+                width:10px;
+                height:10px;
+                border-radius:50%;
+                background:${color};
+                margin-right:6px;
+            "></span>${text}
+        `;
+    }
+
+    function legendLabelLine(color, text) {
+        return `
+            <span style="
+                display:inline-block;
+                width:20px;
+                height:3px;
+                background:${color};
+                margin-right:6px;
+                vertical-align:middle;
+                border-radius:2px;
+            "></span>${text}
+        `;
+    }
+</script>

@@ -1,0 +1,109 @@
+{% extends "layouts/base.html" %}
+
+{% block title %}Pengaduan Publik Masuk{% endblock title %}
+
+{% block content %}
+<div class="content-wrapper">
+  <section class="content-header">
+    <div class="container-fluid">
+      <div class="row mb-2">
+        <div class="col-sm-6">
+          <h1>Pengaduan Publik Masuk</h1>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="content">
+    <div class="container-fluid">
+      <div class="card">
+        <div class="card-body">
+          <form method="get" class="mb-3">
+            <div class="row">
+              <div class="col-md-4 mb-2">
+                <input type="text" class="form-control" name="q" value="{{ q }}" placeholder="Cari tiket/nama/dinas/judul">
+              </div>
+              <div class="col-md-3 mb-2">
+                <select name="status" class="form-control">
+                  <option value="">Semua Status</option>
+                  {% for code, label in status_choices %}
+                  <option value="{{ code }}" {% if status_filter == code %}selected{% endif %}>{{ label }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-md-2 mb-2">
+                <button type="submit" class="btn btn-primary btn-block">Filter</button>
+              </div>
+            </div>
+          </form>
+
+          <div class="table-responsive">
+            <table class="table table-bordered table-striped">
+              <thead>
+                <tr>
+                  <th>Kode Tiket</th>
+                  <th>Nama Pelapor</th>
+                  <th>No HP</th>
+                  <th>Dinas Asal</th>
+                  <th>Jenis</th>
+                  <th>Status</th>
+                  <th>Dibuat</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for item in items %}
+                <tr>
+                  <td>{{ item.ticket_code }}</td>
+                  <td>{{ item.complainant_name }}</td>
+                  <td>{{ item.complainant_phone|default:'-' }}</td>
+                  <td>{{ item.location }}</td>
+                  <td>{{ item.get_complaint_type_display }}</td>
+                  <td>
+                    {% if item.status == 'submitted' %}
+                    <span class="badge badge-warning">{{ item.get_status_display }}</span>
+                    {% elif item.status == 'verified' %}
+                    <span class="badge badge-info">{{ item.get_status_display }}</span>
+                    {% elif item.status == 'rejected' %}
+                    <span class="badge badge-danger">{{ item.get_status_display }}</span>
+                    {% elif item.status == 'converted' %}
+                    <span class="badge badge-success">{{ item.get_status_display }}</span>
+                    {% endif %}
+                  </td>
+                  <td>{{ item.created_at|date:'d M Y H:i' }}</td>
+                  <td>
+                    <a href="{% url 'unverified_complaint_detail' item.id %}" class="btn btn-sm btn-primary">Detail</a>
+                  </td>
+                </tr>
+                {% empty %}
+                <tr>
+                  <td colspan="8" class="text-center">Belum ada data pengaduan publik.</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+
+          {% if items.has_other_pages %}
+          <nav>
+            <ul class="pagination">
+              {% if items.has_previous %}
+              <li class="page-item">
+                <a class="page-link" href="?page={{ items.previous_page_number }}&status={{ status_filter }}&q={{ q }}">Sebelumnya</a>
+              </li>
+              {% endif %}
+              <li class="page-item disabled"><span class="page-link">Halaman {{ items.number }} dari {{ items.paginator.num_pages }}</span></li>
+              {% if items.has_next %}
+              <li class="page-item">
+                <a class="page-link" href="?page={{ items.next_page_number }}&status={{ status_filter }}&q={{ q }}">Berikutnya</a>
+              </li>
+              {% endif %}
+            </ul>
+          </nav>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

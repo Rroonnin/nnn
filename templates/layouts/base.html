@@ -1,0 +1,91 @@
+{% load static webpush_notifications %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NOC | {% block title %}{% endblock title %}</title>
+  <!-- favicon -->
+  <link rel="icon" type="image/png" href="{% static 'img/logo-dumai-head.png' %}">
+
+  <!-- Google Font: Source Sans Pro -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,400i,700&display=fallback">
+  <!-- Bootstrap 5 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <!-- Theme style -->
+  <link rel="stylesheet" href="{% static 'dist/css/adminlte.min.css' %}">
+  <!-- overlayScrollbars -->
+  <link rel="stylesheet" href="{% static 'plugins/overlayScrollbars/css/OverlayScrollbars.min.css' %}">
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="{% static 'plugins/fontawesome-free/css/all.min.css' %}">
+
+  <!-- Sweetalert2 -->
+  <link rel="stylesheet" href="{% static 'assets/js/sweetalert2/sweetalert2.min.css' %}">
+
+  <!-- Leaflet JS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""/>
+
+  <!-- Leaflet Search JS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet-search/dist/leaflet-search.min.css" />
+
+  {% if WEBPUSH_ENABLED %}
+    {% webpush_header %}
+  {% endif %}
+  
+  {% block extrastyle %}{% endblock extrastyle %}
+</head>
+<body class="{% block bodyclass %}{% endblock bodyclass %}">
+
+  <div class="wrapper">
+
+    {% block preloader %}
+      <!-- Preloader -->
+      <div class="preloader flex-column justify-content-center align-items-center">
+        <img class="animation__shake" src="{% static 'img/logo-dumai.png' %}" alt="Logo Dumai" height="200" width="200">
+      </div>
+    {% endblock preloader %}
+
+    {% block header %}
+      {% include 'includes/navigation-light.html' %}
+    {% endblock header %}
+
+    {% block sidebar %}
+      {% include 'includes/sidebar.html' %}
+    {% endblock sidebar %}
+    
+    {% block content %}{% endblock content %}
+
+    {% block footer %}
+      {% include 'includes/footer.html' %}
+    {% endblock footer %}
+
+    {% block control_sidebar %}
+      
+      <!-- Control Sidebar -->
+      <aside class="control-sidebar control-sidebar-dark">
+        <!-- Control sidebar content goes here -->
+      </aside>
+      <!-- /.control-sidebar -->
+    
+    {% endblock control_sidebar %}
+
+  </div>
+  
+  {% include 'includes/scripts.html' %}
+  {% include 'includes/extra_scripts.html' %}
+  {% block extra_scripts %}{% endblock extra_scripts %}
+
+<div class="modal fade" id="imageModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content bg-dark">
+      <div class="modal-body text-center p-0">
+        <img id="modalImage" src="" class="img-fluid" alt="Preview">
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

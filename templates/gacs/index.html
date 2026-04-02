@@ -1,0 +1,121 @@
+{% extends 'layouts/base.html' %}
+{% load static %}
+
+{% block title %} Genie ACS Dashboard {% endblock title %}
+{% block bodyclass %} hold-transition sidebar-mini {% endblock bodyclass %}
+{% block content %}
+<div class="content-wrapper">
+    <section class="content-header">
+        <div class="container-fluid">
+            <div class="row mb-2">
+                <div class="col-sm-6">
+                    <h1>Genie ACS Dashboard</h1>
+                </div>
+                <div class="col-sm-6">
+                    <ol class="breadcrumb float-sm-right">
+                        <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Home</a></li>
+                        <li class="breadcrumb-item active">Genie ACS Dashboard</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="content">
+        <div class="container-fluid">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title mb-0">Daftar Internet Point</h3>
+                </div>
+                <div class="card-body table-responsive p-0">
+                    <table class="table table-hover text-nowrap mb-0">
+                        <thead>
+                            <tr>
+                                <th>Nama</th>
+                                <th>Aksi</th>
+                                <th>Provider</th>
+                                <th>Tipe</th>
+                                <th>Metode Monitoring</th>
+                                <th>Status</th>
+                                <th>IP Device</th>
+                                <th>Last Seen</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for point in internet_points %}
+                            <tr>
+                                <td>{{ point.name }}</td>
+                                <td>
+                                    <a href="{% url 'gacs-manage-device' point.pk %}" class="btn btn-sm btn-primary">
+                                        Manage
+                                    </a>
+                                </td>
+                                <td>{{ point.provider|default:"-" }}</td>
+                                <td>{{ point.get_point_type_display }}</td>
+                                <td>{{ point.get_monitoring_method_display }}</td>
+                                <td>
+                                    {% if point.status == 'online' %}
+                                        <span class="status-badge status-online"><span class="status-dot"></span>ONLINE</span>
+                                    {% elif point.status == 'offline' %}
+                                        <span class="status-badge status-offline"><span class="status-dot"></span>OFFLINE</span>
+                                    {% else %}
+                                        <span class="status-badge status-unknown"><span class="status-dot"></span>UNKNOWN</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ point.device_ip|default:"-" }}</td>
+                                <td>{{ point.last_seen|date:"d M Y H:i"|default:"-" }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="8" class="text-center text-muted py-3">
+                                    Data Internet Point belum tersedia.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock content %}
+
+{% block extrastyle %}
+<style>
+    .status-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border-radius: 999px;
+        padding: 4px 10px;
+        font-size: 12px;
+        font-weight: 700;
+        line-height: 1;
+        letter-spacing: 0.3px;
+    }
+
+    .status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: currentColor;
+    }
+
+    .status-online {
+        color: #1f7a35;
+        background: #d9f6e1;
+    }
+
+    .status-offline {
+        color: #8a2323;
+        background: #ffdede;
+    }
+
+    .status-unknown {
+        color: #7b5c08;
+        background: #fff0bf;
+    }
+</style>
+
+{% endblock extrastyle %}

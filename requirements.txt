@@ -1,0 +1,37 @@
+# Core
+django==4.2.9
+python-dotenv==1.0.1
+str2bool==1.1
+
+# UI & Admin UI
+django-jazzmin==3.0.1
+django-admin-adminlte==1.0.14
+
+# Tools
+django-debug-toolbar==4.4.6
+djangorestframework==3.15.2
+requests==2.32.3
+#pandas==2.2.3
+graphviz==0.20.3
+astor==0.8.1 
+
+# AI
+anthropic==0.34.2
+
+# Deployment
+whitenoise==6.7.0
+gunicorn==23.0.0
+
+# DB
+#psycopg2-binary==2.9.9
+#mysqlclient==2.1.1
+django-dbbackup==4.2.1
+
+# Han New
+django-crispy-forms==2.5
+crispy-bootstrap4==2025.6 # Untuk styling form dengan Bootstrap 4
+pillow==12.0.0 # Untuk manipulasi gambar
+grafana_client==5.0.1
+docxtpl==0.20.2
+django-q2==1.9.0 # Task Queue untuk background tasks
+django-webpush==0.3.6

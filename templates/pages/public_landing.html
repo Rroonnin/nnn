@@ -1,0 +1,76 @@
+{% extends "layouts/public_base.html" %}
+
+{% block page_title %}NOC Kominfo Dumai{% endblock page_title %}
+
+{% block public_content %}
+<p class="subtitle">Silakan pilih layanan yang ingin Anda gunakan.</p>
+
+<section class="choice-grid">
+  <article class="choice">
+    <h2>Ajukan Pengaduan</h2>
+    <p>Kirim laporan gangguan jaringan tanpa login melalui form publik.</p>
+    <a href="{% url 'public_complaint_create' %}" class="btn btn-primary btn-choice">Ajukan Komplain</a>
+  </article>
+
+  <article class="choice">
+    <h2>Cek Status Tiket</h2>
+    <p>Lihat status verifikasi terbaru pengaduan dengan memasukkan kode tiket.</p>
+    <a href="{% url 'public_complaint_status' %}" class="btn btn-outline-primary btn-choice">Cek Status</a>
+  </article>
+
+  <article class="choice">
+    <h2>Login ke Dalam Sistem</h2>
+    <p>Masuk ke dashboard internal untuk verifikasi dan penanganan pengaduan.</p>
+    <a href="{% url 'login' %}" class="btn btn-success btn-choice">Masuk</a>
+  </article>
+</section>
+
+<!-- FAQ / Artikel Section -->
+<section class="faq-articles-section mt-5 pt-5 border-top">
+  <div class="faq-header text-center mb-5">
+    <h2 class="section-title">FAQ & Artikel Pengetahuan</h2>
+    <p class="section-subtitle">Temukan solusi cepat untuk pertanyaan umum Anda</p>
+  </div>
+
+  {% if articles %}
+  <div class="articles-container">
+    <div class="articles-grid">
+      {% for article in articles %}
+      <div class="article-card">
+        <div class="card-header">
+          {% if article.category %}
+          <span class="category-badge">{{ article.category.name }}</span>
+          {% else %}
+          <span class="category-badge">Umum</span>
+          {% endif %}
+          <span class="date-info">{{ article.created_at|date:"d M Y" }}</span>
+        </div>
+        <div class="card-body">
+          <h3 class="article-title">{{ article.title }}</h3>
+          <p class="article-excerpt">
+            {{ article.content|truncatewords:20 }}
+          </p>
+        </div>
+        <div class="card-footer">
+          <a href="{% url 'knowledge_detail' article.id %}?from=landing" class="btn-read-more">
+            Baca Selengkapnya <i class="fas fa-arrow-right"></i>
+          </a>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="faq-cta text-center mt-5">
+    <p>Cari artikel lebih lengkap?</p>
+    <a href="{% url 'knowledge_list' %}" class="btn btn-outline-secondary">
+      Lihat Semua Artikel
+    </a>
+  </div>
+  {% else %}
+  <div class="no-articles text-center py-5">
+    <p class="text-muted">Belum ada artikel yang tersedia.</p>
+  </div>
+  {% endif %}
+</section>
+{% endblock public_content %}

@@ -1,0 +1,87 @@
+{% load user_tags %}
+<!-- Jumlah Pengaduan -->
+<div class="col-lg-3 col-6">
+    <!-- small box -->
+    <div class="small-box bg-info">
+        <div class="inner">
+            {% if request.user|has_group:"User Role" %}
+            <h3>{{ my_complaints.count }}</h3>
+            {% else %}
+            <h3>{{ complaints.count }}</h3>
+            {% endif %}
+
+            {% if request.user|has_group:"User Role" %}
+            <p>Aduan Saya</p>
+            {% else %}
+            <p>Aduan Masuk</p>
+            {% endif %}
+        </div>
+        <div class="icon">
+            <i class="ion ion-speakerphone"></i>
+        </div>
+        <a href="{% url 'complaint_list' %}" class="small-box-footer">More info <i class="fas fa-arrow-circle-right"></i></a>
+    </div>
+</div>
+
+<!--  -->
+<!-- ./col -->
+<div class="col-lg-3 col-6">
+    <!-- small box -->
+    <div class="small-box bg-success">
+        <div class="inner">
+            {% if request.user|has_group:"User Role" %}
+            <h3>{{ complaint_waiting_counts }}</h3>
+            {% else %}
+            <h3>{{ assignment_waiting_counts }}</h3>
+            {% endif %}
+
+            {% if request.user|has_group:"User Role" %}
+            <p>Aduan Belum Selesai</p>
+            {% else %}
+            <p>Tugas Belum Selesai</p>
+            {% endif %}
+        </div>
+        <div class="icon">
+            <i class="ion ion-briefcase"></i>
+        </div>
+        {% if request.user|has_group:"User Role" %}
+        <a href="{% url 'complaint_list' %}" class="small-box-footer">More info <i class="fas fa-arrow-circle-right"></i></a>
+        {% else %}
+        <a href="{% url 'assignment_list' %}" class="small-box-footer">More info <i class="fas fa-arrow-circle-right"></i></a>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Pemberitahuan Aktif -->
+<!-- ./col -->
+<div class="col-lg-3 col-6">
+    <!-- small box -->
+    <div class="small-box bg-warning">
+        <div class="inner">
+            <h3>{{ broadcasts|length }}</h3>
+
+            <p>Pemberitahuan Aktif</p>
+        </div>
+        <div class="icon">
+            <i class="ion ion-information"></i>
+        </div>
+        <a href="{% url 'broadcast_list' %}" class="small-box-footer">More info <i class="fas fa-arrow-circle-right"></i></a>
+    </div>
+</div>
+
+<!-- Pemakaian Bandwidth -->
+<!-- ./col -->
+<div class="col-lg-3 col-6">
+    <!-- small box -->
+    <div class="small-box bg-danger">
+        <div class="inner">
+            <h3 id="bw"></h3>
+
+            <p>Pemakaian Bandwidth</p>
+        </div>
+        <div class="icon">
+            <i class="ion ion-pie-graph"></i>
+        </div>
+        <a href="{% url 'display_bandwidth' %}" class="small-box-footer">More info <i class="fas fa-arrow-circle-right"></i></a>
+    </div>
+</div>

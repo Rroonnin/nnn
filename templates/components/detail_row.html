@@ -1,0 +1,12 @@
+<div class="row mb-1 border-bottom pb-1">
+    <div class="col-4 text-muted">{{ label }}</div>
+    <div class="col-8 fw-semibold">
+        {% if href %}
+        <a href="{{ href }}" class="{{ btn_class }}" {% if target %}target="{{ target }}"{% endif %}>
+            {{ href_text|default:"Lihat" }}
+        </a>
+        {% else %}
+        {{ value }}
+        {% endif %}
+    </div>
+</div>

@@ -1,0 +1,98 @@
+{% extends "layouts/base.html" %}
+{% load static get_attribute %}
+{% load lookup_tags user_tags detail_tags %}
+
+{% block title %} {% if page_title %} {{page_title}} {% else %} Detail {% endif %} {% endblock title %}
+
+{% block extrastyle %}
+<style>
+    .profile-image {
+        width: 150px;        /* ukuran bisa disesuaikan */
+        height: 150px;
+        border-radius: 50%;  /* bikin bulat */
+        object-fit: cover;   /* biar ga gepeng */
+        object-position: center;
+        border: 3px solid #ddd;
+        background-color: #f2f2f2;
+    }
+</style>
+{% endblock extrastyle %}
+
+{% block content %}
+
+<div class="content-wrapper">
+    <!-- Content Header (Page header) -->
+    <section class="content-header">
+        <div class="container-fluid">
+            <div class="row mb-2">
+                <div class="col-sm-6">
+                    <h1>Detail {{ name }}</h1>
+                </div>
+                <div class="col-sm-6">
+                    <ol class="breadcrumb float-sm-right">
+                        <li class="breadcrumb-item"><a href="/">Home</a></li>
+                        <li class="breadcrumb-item active">
+                            <a class="disabled" href="#" onclick="event.preventDefault();">{{ name }}</a>
+                        </li>
+                        <li class="breadcrumb-item active">
+                            <a class="disabled" href="#" onclick="event.preventDefault();">Detail</a>
+                        </li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </section>
+    <section class="content">
+        <div class="container-fluid">
+            <div class="row">
+                <!-- [ Typography ] start -->
+                <div class="col-sm-12">
+                    <div class="card">
+                        <div class="card-header">
+                            <a href="javascript:window.history.length > 1 ? history.back() : '{% url "dashboard" %}';" class="btn btn-secondary">
+                                ← Kembali
+                            </a>
+                        </div>
+                        <div class="card-body">
+                            <!-- Content Starts Here -->
+                            <h2>{{ obj.get_full_name }}</h2>
+                            {% if profile.avatar %}
+                            <div class="image">
+                                    <img src="{{ profile.avatar.url }}" class="img-circle elevation-2 profile-image" alt="User Image" onclick="showImageModal('{{ profile.avatar.url }}')">
+                            </div>
+                            {% else %}
+                            <div class="image">
+                                <img src="{% static 'img/user.png' %}" class="img-circle elevation-2 profile-image" alt="User Image" onclick="showImageModal('{% static "img/user.png" %}')">
+                            </div>
+                            {% endif %}
+                            <p class="mt-2">Klik foto untuk memperbesar.</p>
+                            <hr>
+                            {% detail "Nama Lengkap" obj.get_full_name %}
+                            {% detail "Dinas" "Dinas Komunikasi Informatika Statistik dan Persandian" %}
+                            {% detail "Nomor Telepon (Whatsapp)" profile.phonenumber %}
+                            {% detail "Alamat Kantor" profile.address %}
+                            
+                            <!-- {# HANYA TAMPILKAN BUTTON EDIT JIKA:  
+                                1. USER saat ini adalah pemilik akun
+
+                                ATAU
+
+                                2. USER saat ini adalah admin  
+                            #} -->
+                            {% if obj.user == request.user or request.user|has_group:"Admin Role" %}
+                            <a href="{% url update_url obj.id %}" class="btn btn-warning">Edit</a>
+                            {% endif %}
+                            <!-- Content Ends Here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+
+{% endblock %}

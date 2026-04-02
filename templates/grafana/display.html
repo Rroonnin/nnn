@@ -1,0 +1,42 @@
+{% extends 'layouts/base.html' %}
+{% load static %}
+
+{% block title %} Pemakaian Bandwidth {% endblock title %}
+{% block bodyclass %} hold-transition sidebar-mini {% endblock bodyclass %}
+{% block content %}
+<!-- Content Wrapper. Contains page content -->
+<div class="content-wrapper">
+    <!-- Content Header (Page header) -->
+    <section class="content-header">
+        <div class="container-fluid">
+            <div class="row mb-2">
+                <div class="col-sm-6">
+                    <h1>Grafana Dashboard</h1>
+                </div>
+                <div class="col-sm-6">
+                    <ol class="breadcrumb float-sm-right">
+                        <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Home</a></li>
+                        <li class="breadcrumb-item active">Pemakaian Bandwidth</li>
+                    </ol>
+                </div>
+            </div>
+        </div><!-- /.container-fluid -->
+    </section>
+    <!-- Main content -->
+    <section class="content">
+        {% if url != '0' %}
+        <div style="width: 100%; height: 650px;">
+            <iframe src="{{ url }}" width="100%"
+                height="100%" frameborder="0" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer">
+            </iframe>
+        </div>
+        {% else %}
+        {% if grafana_enabled == False %}
+        <div class="alert alert-warning">Grafana sedang dinonaktifkan melalui konfigurasi aplikasi.</div>
+        {% else %}
+        <div class="alert alert-light">Dashboard tidak ditemukan. Silahkan laporkan kendala ini kepada admin.</div>
+        {% endif %}
+        {% endif %}
+    </section>
+</div>
+{% endblock content %}
